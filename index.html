@@ -1,278 +1,915 @@
 <!DOCTYPE html>
-<html lang="en">
+<html lang="pt-BR">
 <head>
-    <meta charset="UTF-8">
-    <meta name="viewport" content="width=device-width, initial-scale=1.0">
-    <title>TimeSlice by @Darfdits</title>
-    
-    <!-- Multi-thread support for GitHub Pages -->
-    <script src="coi-serviceworker.js"></script>
-    
-    <style>
-        :root {
-            --bg: #000; --card: #1c1c1e; --text: #fff; --primary: #0a84ff;
-            --danger: #ff3b30; --border: #3a3a3c;
-        }
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>TimeSlice — Hub de Ferramentas</title>
+  <meta name="description" content="Central de acesso para as ferramentas de vídeo TimeSlice Pro e AST Engine Pro, processadas localmente no navegador com FFmpeg WebAssembly.">
+  <meta property="og:title" content="TimeSlice — Hub de Ferramentas">
+  <meta property="og:description" content="Acesse o TimeSlice Pro e o AST Engine Pro em um só lugar, com processamento local via FFmpeg WebAssembly.">
+  <link rel="preconnect" href="https://fonts.googleapis.com" crossorigin="anonymous">
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin="anonymous">
+  <link href="https://fonts.googleapis.com/css2?family=IBM+Plex+Mono:wght@400;500&family=Plus+Jakarta+Sans:wght@400;600;700&display=swap" rel="stylesheet" crossorigin="anonymous">
+  <script src="coi-serviceworker.js"></script>
+  <style>
+    :root {
+      --bg: #09090b;
+      --surface: #141417;
+      --surface-hover: #19191d;
+      --border: #26262b;
+      --border-strong: #34343b;
+      --text: #f5f5f7;
+      --text-muted: #a1a1aa;
+      --text-subtle: #71717a;
+      --blue: #0a84ff;
+      --blue-hover: #2994ff;
+      --teal: #00f2ea;
+      --teal-soft: rgba(0, 242, 234, 0.08);
+      --blue-soft: rgba(10, 132, 255, 0.1);
+      --radius-lg: 18px;
+      --radius-md: 12px;
+      --radius-sm: 8px;
+      --font-sans: "Plus Jakarta Sans", -apple-system, BlinkMacSystemFont, "Segoe UI", sans-serif;
+      --font-mono: "IBM Plex Mono", ui-monospace, SFMono-Regular, Menlo, monospace;
+      --ease: cubic-bezier(0.16, 1, 0.3, 1);
+    }
 
-        /* Professional Modal Overlay */
-        #popup-overlay {
-            position: fixed; top: 0; left: 0; width: 100%; height: 100%;
-            background: rgba(0, 0, 0, 0.85);
-            backdrop-filter: blur(10px);
-            z-index: 9999;
-            display: flex; align-items: center; justify-content: center;
-            padding: 20px; box-sizing: border-box;
-            transition: 0.3s ease;
-        }
-        .popup-content {
-            background: var(--card); padding: 40px; border-radius: 24px;
-            border: 1px solid var(--border); max-width: 450px;
-            text-align: center; box-shadow: 0 20px 40px rgba(0,0,0,0.6);
-        }
-        .popup-content h2 { color: var(--primary); margin-top: 0; font-size: 1.4rem; }
-        .popup-content p { 
-            font-size: 0.95rem; line-height: 1.6; color: #d1d1d6; 
-            margin-bottom: 30px; 
-        }
-        .popup-btn {
-            background: var(--danger); color: white; border: none;
-            padding: 16px 40px; border-radius: 14px; font-weight: 700;
-            font-size: 0.9rem; cursor: pointer; text-transform: uppercase;
-            letter-spacing: 1px; transition: 0.3s; width: 100%;
-        }
-        .popup-btn:hover { background: #ff453a; transform: translateY(-2px); }
+    * {
+      box-sizing: border-box;
+    }
 
-        body { 
-            font-family: -apple-system, system-ui, sans-serif;
-            background: var(--bg); color: var(--text); 
-            display: flex; flex-direction: column; align-items: center; 
-            padding: 15px; margin: 0; min-height: 100vh;
-        }
-        .card {
-            background: var(--card); padding: 25px; border-radius: 20px;
-            width: 100%; max-width: 420px; border: 1px solid var(--border);
-        }
-        h1 { font-size: 1.4rem; text-align: center; color: var(--primary); margin: 0 0 5px 0; font-weight: 900; }
-        .badge { font-size: 0.6rem; background: var(--primary); color: #fff; padding: 2px 8px; border-radius: 10px; font-weight: bold; margin-bottom: 20px; display: inline-block; }
-        
-        .control-group { margin-bottom: 20px; }
-        label { display: flex; justify-content: space-between; font-size: 0.85rem; color: #8e8e93; margin-bottom: 8px; }
-        
-        input[type="file"], select, input[type="number"] {
-            width: 100%; padding: 12px; background: #2c2c2e; border: 1px solid var(--border); border-radius: 12px; color: white; outline: none;
-        }
-        input[type="range"] { width: 100%; accent-color: var(--primary); margin: 10px 0; }
+    html {
+      scroll-behavior: smooth;
+      background: var(--bg);
+      color: var(--text);
+    }
 
-        .grid { display: grid; grid-template-columns: 1fr 1fr; gap: 15px; }
+    body {
+      margin: 0;
+      min-height: 100vh;
+      font-family: var(--font-sans);
+      background: var(--bg);
+      color: var(--text);
+      line-height: 1.6;
+      letter-spacing: 0.005em;
+      -webkit-font-smoothing: antialiased;
+    }
 
-        button#render-btn {
-            width: 100%; padding: 18px; background: var(--primary); border: none; border-radius: 12px; color: white; font-weight: bold; cursor: pointer; font-size: 1.1rem;
-        }
-        button#render-btn:disabled { background: #3a3a3c; color: #8e8e93; }
+    a {
+      color: inherit;
+      text-decoration: none;
+    }
 
-        #status { text-align: center; margin-top: 15px; font-size: 0.9rem; color: var(--danger); font-weight: bold; }
-        progress { width: 100%; height: 8px; margin-top: 10px; accent-color: var(--primary); display: none; }
-        video { width: 100%; margin-top: 20px; border-radius: 15px; display: none; background: #000; }
-        
-        .info-box {
-            margin-top: 20px; padding: 15px; background: rgba(255,255,255,0.05);
-            border-radius: 15px; font-size: 0.75rem; color: #ff3b30; width: 100%; max-width: 420px; box-sizing: border-box;
-            border: 1px solid rgba(255, 59, 48, 0.3);
-        }
+    a:focus-visible,
+    button:focus-visible {
+      outline: 2px solid var(--blue);
+      outline-offset: 3px;
+    }
 
-        /* Estilo do botão de redirecionamento */
-        .external-link-container {
-            margin-top: 20px;
-            width: 100%;
-            max-width: 420px;
-        }
-        .btn-secondary {
-            display: flex;
-            align-items: center;
-            justify-content: center;
-            gap: 10px;
-            background: #1c1c1e;
-            color: var(--primary);
-            border: 1px solid var(--primary);
-            padding: 15px;
-            border-radius: 14px;
-            text-decoration: none;
-            font-size: 0.9rem;
-            font-weight: 600;
-            transition: 0.3s;
-        }
-        .btn-secondary:hover {
-            background: var(--primary);
-            color: #fff;
-            transform: translateY(-2px);
-        }
-    </style>
+    .container {
+      width: 100%;
+      max-width: 1120px;
+      margin: 0 auto;
+      padding: 0 24px;
+    }
+
+    /* Top Bar Contract: 3 zones, 1 row */
+    .topbar {
+      position: sticky;
+      top: 0;
+      z-index: 50;
+      background: rgba(9, 9, 11, 0.88);
+      backdrop-filter: blur(12px);
+      border-bottom: 1px solid var(--border);
+    }
+
+    .topbar-inner {
+      height: 68px;
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 32px;
+    }
+
+    .brand {
+      font-size: 1.05rem;
+      font-weight: 700;
+      letter-spacing: -0.02em;
+      white-space: nowrap;
+      flex-shrink: 0;
+      color: var(--text);
+    }
+
+    .topnav {
+      display: flex;
+      align-items: center;
+      gap: 28px;
+    }
+
+    .topnav a {
+      font-size: 0.9rem;
+      color: var(--text-muted);
+      white-space: nowrap;
+      flex-shrink: 0;
+      padding: 4px 0;
+      border-bottom: 1px solid transparent;
+      transition: color 180ms var(--ease), border-color 180ms var(--ease);
+    }
+
+    .topnav a:hover {
+      color: var(--text);
+      border-bottom-color: var(--border-strong);
+    }
+
+    .btn-primary {
+      display: inline-flex;
+      align-items: center;
+      justify-content: center;
+      padding: 10px 20px;
+      min-height: 40px;
+      border-radius: var(--radius-sm);
+      background: var(--blue);
+      color: #ffffff;
+      font-size: 0.875rem;
+      font-weight: 600;
+      white-space: nowrap;
+      flex-shrink: 0;
+      transition: background 180ms var(--ease), transform 180ms var(--ease);
+    }
+
+    .btn-primary:hover {
+      background: var(--blue-hover);
+      transform: translateY(-1px);
+    }
+
+    .btn-outline {
+      display: inline-flex;
+      align-items: center;
+      justify-content: center;
+      padding: 10px 20px;
+      min-height: 44px;
+      border-radius: var(--radius-sm);
+      background: transparent;
+      border: 1px solid var(--border-strong);
+      color: var(--text);
+      font-size: 0.9rem;
+      font-weight: 600;
+      white-space: nowrap;
+      flex-shrink: 0;
+      transition: border-color 180ms var(--ease), background 180ms var(--ease), transform 180ms var(--ease);
+    }
+
+    .btn-outline:hover {
+      border-color: var(--teal);
+      background: var(--teal-soft);
+      transform: translateY(-1px);
+    }
+
+    .btn-card-blue {
+      display: inline-flex;
+      align-items: center;
+      justify-content: center;
+      padding: 10px 20px;
+      min-height: 44px;
+      border-radius: var(--radius-sm);
+      background: var(--blue);
+      color: #ffffff;
+      font-size: 0.9rem;
+      font-weight: 600;
+      white-space: nowrap;
+      flex-shrink: 0;
+      transition: background 180ms var(--ease), transform 180ms var(--ease);
+    }
+
+    .btn-card-blue:hover {
+      background: var(--blue-hover);
+      transform: translateY(-1px);
+    }
+
+    /* Hero */
+    .hero {
+      padding: 72px 0 48px;
+    }
+
+    .hero-kicker {
+      font-size: 0.85rem;
+      color: var(--text-muted);
+      margin: 0 0 14px;
+    }
+
+    .hero h1 {
+      margin: 0 0 18px;
+      font-size: clamp(2.1rem, 4vw, 3.25rem);
+      font-weight: 700;
+      line-height: 1.12;
+      letter-spacing: -0.03em;
+      max-width: 18ch;
+      text-wrap: balance;
+    }
+
+    .hero-lead {
+      margin: 0;
+      max-width: 60ch;
+      font-size: 1.05rem;
+      color: var(--text-muted);
+      line-height: 1.65;
+    }
+
+    /* Tools Grid */
+    .tools-section {
+      padding: 12px 0 72px;
+    }
+
+    .tools-grid {
+      display: grid;
+      grid-template-columns: repeat(3, minmax(0, 1fr));
+      gap: 24px;
+      align-items: stretch;
+    }
+
+    .tool-card {
+      background: var(--surface);
+      border: 1px solid var(--border);
+      border-radius: var(--radius-lg);
+      padding: 28px;
+      display: flex;
+      flex-direction: column;
+      gap: 20px;
+      transition: border-color 180ms var(--ease), background 180ms var(--ease);
+    }
+
+    .tool-card:hover {
+      background: var(--surface-hover);
+      border-color: var(--border-strong);
+    }
+
+    .tool-card.card-timeslice:hover {
+      border-color: rgba(10, 132, 255, 0.55);
+    }
+
+    .tool-card.card-ast:hover {
+      border-color: rgba(0, 242, 234, 0.45);
+    }
+
+    .tool-card.card-converter:hover {
+      border-color: rgba(50, 215, 75, 0.45);
+    }
+
+    .btn-card-green {
+      display: inline-flex;
+      align-items: center;
+      justify-content: center;
+      padding: 10px 20px;
+      min-height: 44px;
+      border-radius: var(--radius-sm);
+      background: transparent;
+      border: 1px solid var(--border-strong);
+      color: var(--text);
+      font-size: 0.9rem;
+      font-weight: 600;
+      white-space: nowrap;
+      flex-shrink: 0;
+      transition: border-color 180ms var(--ease), background 180ms var(--ease), transform 180ms var(--ease);
+    }
+
+    .btn-card-green:hover {
+      border-color: #32d74b;
+      background: rgba(50, 215, 75, 0.1);
+      transform: translateY(-1px);
+    }
+
+    .table-link.green:hover {
+      color: #32d74b;
+      border-color: #32d74b;
+    }
+
+    .tool-visual {
+      width: 100%;
+      aspect-ratio: 16 / 7;
+      border-radius: var(--radius-md);
+      background: #0d0d10;
+      border: 1px solid var(--border);
+      overflow: hidden;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+    }
+
+    .tool-visual svg {
+      width: 100%;
+      height: 100%;
+      display: block;
+    }
+
+    .tool-meta {
+      display: flex;
+      flex-wrap: wrap;
+      align-items: center;
+      gap: 8px;
+      font-size: 0.8rem;
+      color: var(--text-subtle);
+    }
+
+    .tool-body {
+      display: flex;
+      flex-direction: column;
+      gap: 10px;
+      flex: 1;
+    }
+
+    .tool-title-row {
+      display: flex;
+      align-items: baseline;
+      justify-content: space-between;
+      gap: 12px;
+    }
+
+    .tool-title {
+      margin: 0;
+      font-size: 1.4rem;
+      font-weight: 700;
+      letter-spacing: -0.02em;
+      color: var(--text);
+    }
+
+    .tool-route {
+      font-family: var(--font-mono);
+      font-size: 0.78rem;
+      color: var(--text-subtle);
+      white-space: nowrap;
+      flex-shrink: 0;
+    }
+
+    .tool-desc {
+      margin: 0;
+      font-size: 0.95rem;
+      color: var(--text-muted);
+      line-height: 1.6;
+    }
+
+    .tool-specs {
+      margin: 6px 0 0;
+      padding: 16px 0 0;
+      border-top: 1px solid var(--border);
+      list-style: none;
+      display: grid;
+      grid-template-columns: repeat(2, minmax(0, 1fr));
+      gap: 10px 16px;
+      font-size: 0.85rem;
+      color: var(--text-muted);
+    }
+
+    .tool-specs li {
+      display: flex;
+      flex-direction: column;
+      gap: 2px;
+    }
+
+    .spec-label {
+      font-size: 0.75rem;
+      color: var(--text-subtle);
+    }
+
+    .spec-value {
+      color: var(--text);
+      font-weight: 600;
+      font-variant-numeric: tabular-nums;
+    }
+
+    .tool-footer {
+      margin-top: auto;
+      padding-top: 4px;
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 16px;
+    }
+
+    .tool-action-note {
+      font-size: 0.82rem;
+      color: var(--text-subtle);
+    }
+
+    /* Comparison Section */
+    .section {
+      padding: 64px 0;
+      border-top: 1px solid var(--border);
+    }
+
+    .section-header {
+      margin-bottom: 32px;
+    }
+
+    .section-header h2 {
+      margin: 0 0 8px;
+      font-size: clamp(1.5rem, 2.5vw, 1.9rem);
+      font-weight: 700;
+      letter-spacing: -0.025em;
+    }
+
+    .section-header p {
+      margin: 0;
+      color: var(--text-muted);
+      font-size: 0.95rem;
+      max-width: 62ch;
+    }
+
+    .table-wrap {
+      width: 100%;
+      overflow-x: auto;
+    }
+
+    table {
+      width: 100%;
+      border-collapse: collapse;
+      min-width: 560px;
+    }
+
+    th,
+    td {
+      padding: 14px 16px;
+      text-align: left;
+      border-bottom: 1px solid var(--border);
+      font-size: 0.9rem;
+    }
+
+    th {
+      font-size: 0.8rem;
+      font-weight: 600;
+      color: var(--text-subtle);
+    }
+
+    td:first-child {
+      color: var(--text-muted);
+      width: 24%;
+    }
+
+    td {
+      color: var(--text);
+      font-variant-numeric: tabular-nums;
+    }
+
+    tbody tr:hover {
+      background: rgba(255, 255, 255, 0.02);
+    }
+
+    .table-link {
+      font-weight: 600;
+      border-bottom: 1px solid var(--border-strong);
+      padding-bottom: 2px;
+      transition: color 180ms var(--ease), border-color 180ms var(--ease);
+    }
+
+    .table-link.blue:hover {
+      color: var(--blue);
+      border-color: var(--blue);
+    }
+
+    .table-link.teal:hover {
+      color: var(--teal);
+      border-color: var(--teal);
+    }
+
+    /* Compatibility Grid */
+    .notes-grid {
+      display: grid;
+      grid-template-columns: repeat(3, minmax(0, 1fr));
+      gap: 32px;
+    }
+
+    .note-item h3 {
+      margin: 0 0 8px;
+      font-size: 1rem;
+      font-weight: 600;
+      color: var(--text);
+    }
+
+    .note-item p {
+      margin: 0;
+      font-size: 0.9rem;
+      color: var(--text-muted);
+      line-height: 1.65;
+    }
+
+    /* Footer */
+    .footer {
+      border-top: 1px solid var(--border);
+      padding: 28px 0 40px;
+      margin-top: 24px;
+    }
+
+    .footer-inner {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      flex-wrap: wrap;
+      gap: 16px;
+      font-size: 0.85rem;
+      color: var(--text-subtle);
+    }
+
+    .footer-links {
+      display: flex;
+      align-items: center;
+      gap: 24px;
+    }
+
+    .footer-links a {
+      color: var(--text-muted);
+      transition: color 180ms var(--ease);
+      white-space: nowrap;
+    }
+
+    .footer-links a:hover {
+      color: var(--text);
+    }
+
+    @media (max-width: 1040px) {
+      .tools-grid {
+        grid-template-columns: repeat(2, minmax(0, 1fr));
+      }
+    }
+
+    @media (max-width: 860px) {
+      .tools-grid {
+        grid-template-columns: 1fr;
+      }
+
+      .notes-grid {
+        grid-template-columns: 1fr;
+        gap: 24px;
+      }
+
+      .topnav {
+        display: none;
+      }
+
+      .hero {
+        padding: 48px 0 32px;
+      }
+
+      .tool-card {
+        padding: 22px;
+      }
+    }
+
+    @media (prefers-reduced-motion: reduce) {
+      html {
+        scroll-behavior: auto;
+      }
+
+      *,
+      *::before,
+      *::after {
+        transition-duration: 0.01ms !important;
+      }
+    }
+  </style>
 </head>
 <body>
-
-    <!-- Professional Disclaimer Popup -->
-    <div id="popup-overlay">
-        <div class="popup-content">
-            <h2>Compatibility Notice</h2>
-            <p>For optimal stability and rendering performance, this application requires a <b>Chromium-based browser</b> (Chrome, Edge, or Opera). Performance on other engines is not guaranteed.</p>
-            <button class="popup-btn" onclick="closePopup()">Acknowledge & Proceed</button>
-        </div>
+  <header class="topbar">
+    <div class="container topbar-inner">
+      <a href="index.html" class="brand">TimeSlice</a>
+      <nav class="topnav" aria-label="Navegação principal">
+        <a href="#ferramentas">Ferramentas</a>
+        <a href="#comparativo">Comparativo</a>
+        <a href="#compatibilidade">Compatibilidade</a>
+      </nav>
+      <a href="timeslice.html" class="btn-primary">Abrir TimeSlice Pro</a>
     </div>
+  </header>
 
-    <div class="card">
-        <center>
-            <h1>TimeSlice Pro</h1>
-            <div class="badge">ULTRA ENGINE V3</div>
-        </center>
-        
-        <div class="control-group">
-            <label>1. Source Video</label>
-            <input type="file" id="uploader" accept="video/*" />
-        </div>
+  <main>
+    <section class="hero">
+      <div class="container">
+        <p class="hero-kicker">Hub local de vídeo · Processamento no navegador</p>
+        <h1>Todas as ferramentas TimeSlice em um só lugar</h1>
+        <p class="hero-lead">
+          Escolha entre fatiar quadros no tempo com o TimeSlice Pro, otimizar arquivos MP4 com o AST Engine Pro ou converter vídeos e imagens de alta capacidade no Conversor Universal.
+        </p>
+      </div>
+    </section>
 
-        <div class="control-group">
-            <label>Slices (Limit 30): <span id="val-slices">12</span></label>
-            <input type="range" id="slices" min="2" max="30" value="12">
-        </div>
+    <section class="tools-section" id="ferramentas" aria-label="Ferramentas disponíveis">
+      <div class="container">
+        <div class="tools-grid">
+          <!-- Card 1: TimeSlice Pro -->
+          <article class="tool-card card-timeslice">
+            <a href="timeslice.html" class="tool-visual" aria-label="Abrir TimeSlice Pro">
+              <svg viewBox="0 0 480 210" fill="none" xmlns="http://www.w3.org/2000/svg" role="img" aria-label="Representação visual de fatias temporais de vídeo deslocadas em sequência">
+                <rect width="480" height="210" fill="#0d0d10"/>
+                <g opacity="0.16">
+                  <line x1="0" y1="35" x2="480" y2="35" stroke="#52525b" stroke-width="1"/>
+                  <line x1="0" y1="70" x2="480" y2="70" stroke="#52525b" stroke-width="1"/>
+                  <line x1="0" y1="105" x2="480" y2="105" stroke="#52525b" stroke-width="1"/>
+                  <line x1="0" y1="140" x2="480" y2="140" stroke="#52525b" stroke-width="1"/>
+                  <line x1="0" y1="175" x2="480" y2="175" stroke="#52525b" stroke-width="1"/>
+                </g>
+                <g transform="translate(56, 26)">
+                  <rect x="0" y="0" width="236" height="16" rx="4" fill="#0a84ff" fill-opacity="0.24" stroke="#0a84ff" stroke-opacity="0.55"/>
+                  <rect x="16" y="23" width="236" height="16" rx="4" fill="#0a84ff" fill-opacity="0.32" stroke="#0a84ff" stroke-opacity="0.65"/>
+                  <rect x="32" y="46" width="236" height="16" rx="4" fill="#0a84ff" fill-opacity="0.42" stroke="#0a84ff" stroke-opacity="0.72"/>
+                  <rect x="48" y="69" width="236" height="16" rx="4" fill="#0a84ff" fill-opacity="0.54" stroke="#0a84ff" stroke-opacity="0.8"/>
+                  <rect x="64" y="92" width="236" height="16" rx="4" fill="#0a84ff" fill-opacity="0.66" stroke="#0a84ff" stroke-opacity="0.88"/>
+                  <rect x="80" y="115" width="236" height="16" rx="4" fill="#0a84ff" fill-opacity="0.78" stroke="#0a84ff" stroke-opacity="0.95"/>
+                  <rect x="96" y="138" width="236" height="16" rx="4" fill="#0a84ff" fill-opacity="0.94" stroke="#66b2ff"/>
+                </g>
+                <text x="56" y="198" fill="#71717a" font-family="IBM Plex Mono, monospace" font-size="11">t+0.00s</text>
+                <text x="338" y="198" fill="#a1a1aa" font-family="IBM Plex Mono, monospace" font-size="11">t+0.30s</text>
+              </svg>
+            </a>
 
-        <div class="grid">
-            <div class="control-group">
-                <label>Delay (s)</label>
-                <input type="number" id="delay" value="0.05" step="0.01">
+            <div class="tool-body">
+              <div class="tool-meta">
+                <span>01. Fatiamento temporal</span>
+                <span aria-hidden="true">·</span>
+                <span>FFmpeg WASM</span>
+                <span aria-hidden="true">·</span>
+                <span>H.264 baseline</span>
+              </div>
+
+              <div class="tool-title-row">
+                <h2 class="tool-title">TimeSlice Pro</h2>
+                <span class="tool-route">timeslice.html</span>
+              </div>
+
+              <p class="tool-desc">
+                Divide o vídeo em múltiplas faixas verticais ou horizontais com atraso progressivo entre cada fatia, criando o efeito visual de time-slice com fluxo normal ou invertido.
+              </p>
+
+              <ul class="tool-specs">
+                <li>
+                  <span class="spec-label">Fatias suportadas</span>
+                  <span class="spec-value">2 a 30 fatias</span>
+                </li>
+                <li>
+                  <span class="spec-label">Atraso padrão</span>
+                  <span class="spec-value">0.05 s (ajuste 0.01 s)</span>
+                </li>
+                <li>
+                  <span class="spec-label">Orientação</span>
+                  <span class="spec-value">Vertical ou Horizontal</span>
+                </li>
+                <li>
+                  <span class="spec-label">Direção do tempo</span>
+                  <span class="spec-value">Normal ou Invertido</span>
+                </li>
+              </ul>
             </div>
-            <div class="control-group">
-                <label>Direction</label>
-                <select id="mode">
-                    <option value="vertical">Vertical</option>
-                    <option value="horizontal">Horizontal</option>
-                </select>
+
+            <div class="tool-footer">
+              <span class="tool-action-note">Pré-visualização imediata em vídeo</span>
+              <a href="timeslice.html" class="btn-card-blue">Abrir TimeSlice Pro</a>
             </div>
+          </article>
+
+          <!-- Card 2: AST Engine Pro -->
+          <article class="tool-card card-ast">
+            <a href="quality.html" class="tool-visual" aria-label="Abrir AST Engine Pro">
+              <svg viewBox="0 0 480 210" fill="none" xmlns="http://www.w3.org/2000/svg" role="img" aria-label="Representação visual do fluxo de otimização e remux de vídeo">
+                <rect width="480" height="210" fill="#0d0d10"/>
+                <g opacity="0.16">
+                  <line x1="0" y1="52" x2="480" y2="52" stroke="#52525b" stroke-width="1"/>
+                  <line x1="0" y1="105" x2="480" y2="105" stroke="#52525b" stroke-width="1"/>
+                  <line x1="0" y1="158" x2="480" y2="158" stroke="#52525b" stroke-width="1"/>
+                </g>
+
+                <rect x="44" y="66" width="104" height="78" rx="10" fill="#18181c" stroke="#34343b"/>
+                <text x="96" y="100" text-anchor="middle" fill="#a1a1aa" font-family="IBM Plex Mono, monospace" font-size="11">INPUT</text>
+                <text x="96" y="120" text-anchor="middle" fill="#f5f5f7" font-family="IBM Plex Mono, monospace" font-size="12">MP4 / MOV</text>
+
+                <line x1="148" y1="105" x2="188" y2="105" stroke="#00f2ea" stroke-opacity="0.7" stroke-width="1.5"/>
+                <path d="M181 99L188 105L181 111" stroke="#00f2ea" stroke-opacity="0.7" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round"/>
+
+                <rect x="188" y="54" width="104" height="102" rx="10" fill="#0f2324" stroke="#00f2ea" stroke-opacity="0.65"/>
+                <text x="240" y="88" text-anchor="middle" fill="#00f2ea" font-family="IBM Plex Mono, monospace" font-size="11">MODOS</text>
+                <text x="240" y="110" text-anchor="middle" fill="#f5f5f7" font-family="IBM Plex Mono, monospace" font-size="11">V1: Remux</text>
+                <text x="240" y="130" text-anchor="middle" fill="#f5f5f7" font-family="IBM Plex Mono, monospace" font-size="11">V2: CRF 14</text>
+
+                <line x1="292" y1="105" x2="332" y2="105" stroke="#00f2ea" stroke-opacity="0.7" stroke-width="1.5"/>
+                <path d="M325 99L332 105L325 111" stroke="#00f2ea" stroke-opacity="0.7" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round"/>
+
+                <rect x="332" y="66" width="104" height="78" rx="10" fill="#18181c" stroke="#00f2ea" stroke-opacity="0.4"/>
+                <text x="384" y="100" text-anchor="middle" fill="#00f2ea" font-family="IBM Plex Mono, monospace" font-size="11">FASTSTART</text>
+                <text x="384" y="120" text-anchor="middle" fill="#f5f5f7" font-family="IBM Plex Mono, monospace" font-size="12">hdlr patch</text>
+              </svg>
+            </a>
+
+            <div class="tool-body">
+              <div class="tool-meta">
+                <span>02. Otimização de vídeo</span>
+                <span aria-hidden="true">·</span>
+                <span>Limpeza de metadados</span>
+                <span aria-hidden="true">·</span>
+                <span>Download direto</span>
+              </div>
+
+              <div class="tool-title-row">
+                <h2 class="tool-title">AST Engine Pro</h2>
+                <span class="tool-route">quality.html</span>
+              </div>
+
+              <p class="tool-desc">
+                Otimiza arquivos MP4 e MOV removendo metadados, ativando faststart para carregamento rápido e aplicando normalização binária do cabeçalho de vídeo.
+              </p>
+
+              <ul class="tool-specs">
+                <li>
+                  <span class="spec-label">Método V1</span>
+                  <span class="spec-value">Remux estável (-c copy)</span>
+                </li>
+                <li>
+                  <span class="spec-label">Método V2</span>
+                  <span class="spec-value">Máxima fidelidade (CRF 14)</span>
+                </li>
+                <li>
+                  <span class="spec-label">Normalização</span>
+                  <span class="spec-value">Patch binário hdlr</span>
+                </li>
+                <li>
+                  <span class="spec-label">Formatos aceitos</span>
+                  <span class="spec-value">MP4 e MOV</span>
+                </li>
+              </ul>
+            </div>
+
+            <div class="tool-footer">
+              <span class="tool-action-note">Gera download otimizado automático</span>
+              <a href="quality.html" class="btn-outline">Abrir AST Engine Pro</a>
+            </div>
+          </article>
+
+          <!-- Card 3: Conversor Universal -->
+          <article class="tool-card card-converter">
+            <a href="converter.html" class="tool-visual" aria-label="Abrir Conversor Universal">
+              <svg viewBox="0 0 480 210" fill="none" xmlns="http://www.w3.org/2000/svg" role="img" aria-label="Representação visual de conversão universal de vídeo e imagem">
+                <rect width="480" height="210" fill="#0d0d10"/>
+                <g opacity="0.16">
+                  <line x1="0" y1="52" x2="480" y2="52" stroke="#52525b" stroke-width="1"/>
+                  <line x1="0" y1="105" x2="480" y2="105" stroke="#52525b" stroke-width="1"/>
+                  <line x1="0" y1="158" x2="480" y2="158" stroke="#52525b" stroke-width="1"/>
+                </g>
+
+                <rect x="44" y="48" width="112" height="50" rx="8" fill="#18181c" stroke="#34343b"/>
+                <text x="100" y="77" text-anchor="middle" fill="#f5f5f7" font-family="IBM Plex Mono, monospace" font-size="11">VÍDEO 5 GB</text>
+
+                <rect x="44" y="112" width="112" height="50" rx="8" fill="#18181c" stroke="#34343b"/>
+                <text x="100" y="141" text-anchor="middle" fill="#f5f5f7" font-family="IBM Plex Mono, monospace" font-size="11">IMAGEM 4K</text>
+
+                <line x1="156" y1="73" x2="206" y2="105" stroke="#32d74b" stroke-opacity="0.7" stroke-width="1.5"/>
+                <line x1="156" y1="137" x2="206" y2="105" stroke="#32d74b" stroke-opacity="0.7" stroke-width="1.5"/>
+
+                <rect x="206" y="74" width="76" height="62" rx="10" fill="#112415" stroke="#32d74b" stroke-opacity="0.7"/>
+                <text x="244" y="102" text-anchor="middle" fill="#32d74b" font-family="IBM Plex Mono, monospace" font-size="10">TEMP</text>
+                <text x="244" y="118" text-anchor="middle" fill="#f5f5f7" font-family="IBM Plex Mono, monospace" font-size="10">8 MB/bl</text>
+
+                <line x1="282" y1="105" x2="324" y2="105" stroke="#32d74b" stroke-opacity="0.7" stroke-width="1.5"/>
+                <path d="M317 99L324 105L317 111" stroke="#32d74b" stroke-opacity="0.7" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round"/>
+
+                <rect x="324" y="48" width="112" height="114" rx="10" fill="#18181c" stroke="#32d74b" stroke-opacity="0.45"/>
+                <text x="380" y="84" text-anchor="middle" fill="#32d74b" font-family="IBM Plex Mono, monospace" font-size="10">SAÍDAS</text>
+                <text x="380" y="106" text-anchor="middle" fill="#f5f5f7" font-family="IBM Plex Mono, monospace" font-size="11">MP4 · MKV · WEBM</text>
+                <text x="380" y="126" text-anchor="middle" fill="#a1a1aa" font-family="IBM Plex Mono, monospace" font-size="11">WEBP · AVIF · PNG</text>
+                <text x="380" y="146" text-anchor="middle" fill="#71717a" font-family="IBM Plex Mono, monospace" font-size="10">MP3 · WAV · FLAC</text>
+              </svg>
+            </a>
+
+            <div class="tool-body">
+              <div class="tool-meta">
+                <span>03. Conversão universal</span>
+                <span aria-hidden="true">·</span>
+                <span>Disco temporário</span>
+                <span aria-hidden="true">·</span>
+                <span>Auto-limpeza</span>
+              </div>
+
+              <div class="tool-title-row">
+                <h2 class="tool-title">Conversor Universal</h2>
+                <span class="tool-route">converter.html</span>
+              </div>
+
+              <p class="tool-desc">
+                Converte vídeos em até 17 formatos (incluindo áudio e animação) e imagens em 12 formatos usando envio em blocos de 8 MB sem sobrecarregar a memória.
+              </p>
+
+              <ul class="tool-specs">
+                <li>
+                  <span class="spec-label">Vídeo máximo</span>
+                  <span class="spec-value">5 GB · até 3 horas</span>
+                </li>
+                <li>
+                  <span class="spec-label">Imagem máxima</span>
+                  <span class="spec-value">400 MB · até 4K</span>
+                </li>
+                <li>
+                  <span class="spec-label">Envio seguro</span>
+                  <span class="spec-value">Blocos de 8 MB</span>
+                </li>
+                <li>
+                  <span class="spec-label">Temporários</span>
+                  <span class="spec-value">Expiram automaticamente</span>
+                </li>
+              </ul>
+            </div>
+
+            <div class="tool-footer">
+              <span class="tool-action-note">Sem pesar na memória RAM</span>
+              <a href="converter.html" class="btn-card-green">Abrir Conversor</a>
+            </div>
+          </article>
+        </div>
+      </div>
+    </section>
+
+    <section class="section" id="comparativo">
+      <div class="container">
+        <div class="section-header">
+          <h2>Comparativo das páginas</h2>
+          <p>Resumo objetivo dos recursos disponíveis em cada ferramenta para escolher rapidamente o fluxo certo.</p>
         </div>
 
-        <div class="control-group">
-            <label>Time Flow</label>
-            <select id="flow">
-                <option value="normal">Normal</option>
-                <option value="inverted">Inverted</option>
-            </select>
+        <div class="table-wrap">
+          <table>
+            <thead>
+              <tr>
+                <th>Característica</th>
+                <th>TimeSlice Pro</th>
+                <th>AST Engine Pro</th>
+                <th>Conversor Universal</th>
+              </tr>
+            </thead>
+            <tbody>
+              <tr>
+                <td>Entrada aceita</td>
+                <td>Qualquer vídeo do navegador</td>
+                <td>MP4 e MOV (QuickTime)</td>
+                <td>Vídeos (5 GB / 3 h) e Imagens (400 MB / 4K)</td>
+              </tr>
+              <tr>
+                <td>Processamento</td>
+                <td>FFmpeg WASM local (x264)</td>
+                <td>FFmpeg WASM (Remux V1 ou CRF 14)</td>
+                <td>Streaming em disco temporário (FFmpeg / ImageMagick)</td>
+              </tr>
+              <tr>
+                <td>Controles principais</td>
+                <td>Fatias (2–30), delay, direção e fluxo</td>
+                <td>Método V1 e Método V2</td>
+                <td>Formato, resolução, FPS, CRF, qualidade e EXIF</td>
+              </tr>
+              <tr>
+                <td>Saída</td>
+                <td>Reprodução direta em MP4</td>
+                <td>Download automático com faststart</td>
+                <td>17 formatos de vídeo/áudio e 12 de imagem</td>
+              </tr>
+              <tr>
+                <td>Acesso direto</td>
+                <td><a href="timeslice.html" class="table-link blue">timeslice.html</a></td>
+                <td><a href="quality.html" class="table-link teal">quality.html</a></td>
+                <td><a href="converter.html" class="table-link green">converter.html</a></td>
+              </tr>
+            </tbody>
+          </table>
+        </div>
+      </div>
+    </section>
+
+    <section class="section" id="compatibilidade">
+      <div class="container">
+        <div class="section-header">
+          <h2>Compatibilidade e recomendações</h2>
+          <p>Cuidados práticos para obter estabilidade durante a renderização em WebAssembly.</p>
         </div>
 
-        <button id="render-btn">FORCE HIGH-POWER RENDER</button>
-        
-        <div id="status">System Ready</div>
-        <progress id="progress" value="0" max="100"></progress>
-        
-        <video id="outputVideo" controls playsinline></video>
+        <div class="notes-grid">
+          <div class="note-item">
+            <h3>Navegadores Chromium</h3>
+            <p>Para melhor desempenho e estabilidade com SharedArrayBuffer e FFmpeg WASM, prefira Chrome, Edge ou Opera atualizados.</p>
+          </div>
+          <div class="note-item">
+            <h3>Uso em dispositivos móveis</h3>
+            <p>No TimeSlice Pro, utilizar mais de 15 fatias em celulares pode esgotar a memória disponível ou gerar artefatos na imagem.</p>
+          </div>
+          <div class="note-item">
+            <h3>Execução 100% local</h3>
+            <p>Os arquivos selecionados são processados apenas na memória do seu navegador, sem envio para servidores externos.</p>
+          </div>
+        </div>
+      </div>
+    </section>
+  </main>
+
+  <footer class="footer">
+    <div class="container footer-inner">
+      <span>TimeSlice por @Darfdits</span>
+      <nav class="footer-links" aria-label="Links do rodapé">
+        <a href="index.html">Início</a>
+        <a href="timeslice.html">TimeSlice Pro</a>
+        <a href="quality.html">AST Engine Pro</a>
+        <a href="converter.html">Conversor</a>
+      </nav>
     </div>
-
-    <div class="info-box">
-        <b>Attention:</b> Using more than <b>15 slices</b> on mobile hardware may lead to memory exhaustion, rendering artifacts, or application instability.
-    </div>
-
-    <!-- BOTÃO PARA A OUTRA PÁGINA -->
-    <div class="external-link-container">
-        <a href="quality.html" class="btn-secondary">
-            <span>🚀</span> Try Quality Engine 60
-        </a>
-    </div>
-
-    <script src="https://unpkg.com/@ffmpeg/ffmpeg@0.11.6/dist/ffmpeg.min.js"></script>
-    
-    <script>
-        function closePopup() {
-            document.getElementById('popup-overlay').style.opacity = '0';
-            setTimeout(() => {
-                document.getElementById('popup-overlay').style.display = 'none';
-            }, 300);
-        }
-
-        const { createFFmpeg, fetchFile } = FFmpeg;
-        const ffmpeg = createFFmpeg({ 
-            log: true,
-            corePath: 'https://unpkg.com/@ffmpeg/core@0.11.0/dist/ffmpeg-core.js'
-        });
-
-        document.getElementById('slices').oninput = (e) => document.getElementById('val-slices').innerText = e.target.value;
-
-        document.getElementById('render-btn').onclick = async () => {
-            const file = document.getElementById('uploader').files[0];
-            if (!file) return;
-
-            const btn = document.getElementById('render-btn');
-            const status = document.getElementById('status');
-            const prog = document.getElementById('progress');
-            const video = document.getElementById('outputVideo');
-
-            try {
-                btn.disabled = true;
-                video.style.display = "none";
-                
-                if (!ffmpeg.isLoaded()) {
-                    status.innerText = "Initializing Engine...";
-                    await ffmpeg.load();
-                }
-
-                status.innerText = "Allocating Resources...";
-                ffmpeg.FS('writeFile', 'input.mp4', await fetchFile(file));
-
-                ffmpeg.setProgress(({ ratio }) => {
-                    prog.style.display = 'block';
-                    prog.value = ratio * 100;
-                    status.innerText = `Encoding: ${(ratio * 100).toFixed(0)}%`;
-                });
-
-                const n = parseInt(document.getElementById('slices').value);
-                const d = parseFloat(document.getElementById('delay').value);
-                const isHoriz = document.getElementById('mode').value === 'horizontal';
-                const isInv = document.getElementById('flow').value === 'inverted';
-
-                let filter = `split=${n}`;
-                let labels = ""; for(let i=0; i<n; i++) labels += `[v${i}]`;
-                filter += `${labels};`;
-                
-                let stack = "";
-                for(let i=0; i<n; i++) {
-                    let currentIdx = isInv ? (n - 1 - i) : i;
-                    let time = (currentIdx * d).toFixed(2);
-                    
-                    let crop = isHoriz ? 
-                        `floor(iw/${n}):ih:floor(iw/${n}*${i}):0` : 
-                        `iw:floor(ih/${n}):0:floor(ih/${n}*${i})`;
-                        
-                    filter += `[v${i}]crop=${crop},trim=start=${time},setpts=PTS-STARTPTS[s${i}];`;
-                    stack += `[s${i}]`;
-                }
-                const stackMode = isHoriz ? 'hstack' : 'vstack';
-                filter += `${stack}${stackMode}=inputs=${n}:shortest=1,scale=trunc(iw/2)*2:trunc(ih/2)*2`;
-
-                await ffmpeg.run(
-                    '-i', 'input.mp4',
-                    '-vf', filter,
-                    '-c:v', 'libx264',
-                    '-preset', 'ultrafast',
-                    '-profile:v', 'baseline', 
-                    '-level', '3.0',
-                    '-pix_fmt', 'yuv420p',
-                    '-threads', '0',
-                    'output.mp4'
-                );
-
-                const data = ffmpeg.FS('readFile', 'output.mp4');
-                const blob = new Blob([data.buffer], { type: 'video/mp4' });
-                video.src = URL.createObjectURL(blob);
-                video.style.display = "block";
-                status.innerText = "Processing Complete";
-
-                ffmpeg.FS('unlink', 'input.mp4');
-                ffmpeg.FS('unlink', 'output.mp4');
-
-            } catch (e) {
-                console.error(e);
-                status.innerText = "Critical Memory Error";
-            } finally {
-                btn.disabled = false;
-            }
-        };
-    </script>
+  </footer>
 </body>
 </html>

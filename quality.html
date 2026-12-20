@@ -60,9 +60,12 @@
         }
         .log-entry { margin-bottom: 4px; color: var(--primary); }
         .log-entry.success { color: var(--success); }
+        .log-entry.error { color: #ff453a; }
 
         progress { width: 100%; height: 6px; margin-top: 10px; accent-color: var(--primary); display: none; }
-        .back-link { margin-top: 25px; text-decoration: none; color: #8e8e93; font-size: 0.8rem; }
+        .nav-links { margin-top: 25px; display: flex; gap: 20px; align-items: center; }
+        .back-link { text-decoration: none; color: #8e8e93; font-size: 0.85rem; transition: color 0.2s; }
+        .back-link:hover { color: #fff; }
     </style>
 </head>
 <body>
@@ -95,9 +98,12 @@
         </div>
     </div>
 
-    <a href="index.html" class="back-link">← Return to TimeSlice Pro</a>
+    <div class="nav-links">
+        <a href="index.html" class="back-link">← Voltar ao Hub</a>
+        <a href="timeslice.html" class="back-link">TimeSlice Pro →</a>
+    </div>
 
-    <script src="https://unpkg.com/@ffmpeg/ffmpeg@0.11.6/dist/ffmpeg.min.js"></script>
+    <script src="https://unpkg.com/@ffmpeg/ffmpeg@0.11.6/dist/ffmpeg.min.js" crossorigin="anonymous"></script>
 
     <script>
         let currentMode = 'V1';
@@ -137,7 +143,10 @@
 
         document.getElementById('process-btn').onclick = async () => {
             const file = document.getElementById('uploader').files[0];
-            if (!file) return alert("Please select a video file!");
+            if (!file) {
+                addLog("Please select a video file!", "error");
+                return;
+            }
 
             const btn = document.getElementById('process-btn');
             const prog = document.getElementById('progress');

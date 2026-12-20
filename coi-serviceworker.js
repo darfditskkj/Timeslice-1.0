@@ -17,10 +17,19 @@ if (typeof window === "undefined") {
     };
 } else {
     const n = navigator.serviceWorker;
-    if (n) {
+    if (n && window.self === window.top) {
+        const reloadedKey = "coi-sw-reloaded";
         n.register(window.document.currentScript.src).then((registration) => {
-            registration.addEventListener("updatefound", () => location.reload());
-            if (n.controller && !window.crossOriginIsolated) location.reload();
+            registration.addEventListener("updatefound", () => {
+                if (!sessionStorage.getItem(reloadedKey)) {
+                    sessionStorage.setItem(reloadedKey, "1");
+                    location.reload();
+                }
+            });
+            if (n.controller && !window.crossOriginIsolated && !sessionStorage.getItem(reloadedKey)) {
+                sessionStorage.setItem(reloadedKey, "1");
+                location.reload();
+            }
         });
     }
 }
