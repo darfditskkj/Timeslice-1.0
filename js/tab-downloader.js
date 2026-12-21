@@ -142,11 +142,13 @@ window.initDownloaderTab = function initDownloaderTab() {
       el.downloadBtn.removeAttribute('download');
       el.downloadBtn.target = '_blank';
       el.downloadBtn.rel = 'noopener noreferrer';
+      el.downloadBtn.referrerPolicy = 'no-referrer';
       el.downloadBtn.textContent = 'Abrir vídeo direto';
     } else {
       el.downloadBtn.download = filename || 'video.mp4';
       el.downloadBtn.removeAttribute('target');
       el.downloadBtn.removeAttribute('rel');
+      el.downloadBtn.removeAttribute('referrerpolicy');
       el.downloadBtn.textContent = 'Baixar arquivo';
     }
     el.downloadBtn.classList.remove('hidden');
@@ -656,13 +658,7 @@ window.initDownloaderTab = function initDownloaderTab() {
     const qualityTag = variant.bucket ? `${variant.bucket}p` : 'max';
     const baseName = `${S.sanitizeStem(info.title || `x_${info.statusId}`)}_${qualityTag}`;
 
-    let response;
-    try {
-      setProgress(10, 'Baixando vídeo direto no navegador...');
-      response = await fetch(variant.url, { mode: 'cors', signal: controller.signal });
-    } catch (err) {
-      if (err && err.name === 'AbortError') throw new Error('Cancelado');
-      // Fallback: open direct Twimg MP4 link in new tab if CORS fetch is blocked by the browser/network.
+    const finishWithDirectLink = (reason) => {
       state.busy = false;
       state.abortController = null;
       el.cancelBtn.classList.add('hidden');
@@ -670,13 +666,50 @@ window.initDownloaderTab = function initDownloaderTab() {
       renderAudioFormatChoices();
       syncStartButton();
       setDownloadLink(variant.url, `${baseName}.mp4`, { external: true });
-      setProgress(100, 'Link direto pronto', 'Abrir vídeo no navegador', true);
-      S.setAlert(el.alertBox, 'success', 'Link direto do vídeo do X pronto! Clique em "Abrir vídeo direto" para salvar.');
-      return;
+      setProgress(100, 'Link direto pronto', 'Abrir MP4 na qualidade escolhida', true);
+      if (state.mode === 'audio') {
+        S.setAlert(
+          el.alertBox,
+          'info',
+          `O X bloqueou a leitura automática para extrair o áudio (${reason}). Clique em "Abrir vídeo direto" para salvar o MP4 e depois converta na aba Áudio.`
+        );
+      } else {
+        S.setAlert(
+          el.alertBox,
+          'success',
+          `O X bloqueou o download automático (${reason}), mas o link direto está pronto! Clique em "Abrir vídeo direto" para abrir e salvar o MP4.`
+        );
+      }
+    };
+
+    const fetchAttempts = [
+      { mode: 'cors', credentials: 'omit', signal: controller.signal },
+      { mode: 'cors', credentials: 'omit', referrerPolicy: 'no-referrer', signal: controller.signal }
+    ];
+
+    let response = null;
+    let lastHttpStatus = null;
+    for (let i = 0; i < fetchAttempts.length; i++) {
+      try {
+        setProgress(10, i === 0 ? 'Baixando vídeo direto no navegador...' : 'Tentando sem referrer...');
+        const attemptRes = await fetch(variant.url, fetchAttempts[i]);
+        if (attemptRes.ok && attemptRes.body) {
+          response = attemptRes;
+          break;
+        }
+        lastHttpStatus = attemptRes.status;
+        if (![400, 401, 403, 405, 451].includes(attemptRes.status)) {
+          break;
+        }
+      } catch (err) {
+        if (err && err.name === 'AbortError') throw new Error('Cancelado');
+        // Continue to next attempt / direct link fallback on CORS or network error.
+      }
     }
 
-    if (!response.ok || !response.body) {
-      throw new Error(`Não foi possível baixar o arquivo de vídeo (HTTP ${response.status}).`);
+    if (!response) {
+      finishWithDirectLink(lastHttpStatus ? `HTTP ${lastHttpStatus}` : 'CORS');
+      return;
     }
 
     const totalBytes = Number(response.headers.get('content-length')) || 0;
