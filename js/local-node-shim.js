@@ -114,8 +114,14 @@
   window.addEventListener('pagehide', clearAllJobs);
   window.addEventListener('beforeunload', clearAllJobs);
 
+  let backendProbeAt = 0;
+
   async function detectRealBackend() {
     if (backendProbePromise) return backendProbePromise;
+    const now = Date.now();
+    // If a previous probe failed briefly (e.g. server restarting), retry after 4 seconds
+    if (localModeActive && now - backendProbeAt < 4000) return false;
+
     backendProbePromise = (async () => {
       const controller = new AbortController();
       const timer = setTimeout(() => controller.abort(), 3500);
@@ -138,7 +144,11 @@
     })();
 
     const hasReal = await backendProbePromise;
+    backendProbeAt = Date.now();
     localModeActive = !hasReal;
+    if (!hasReal) {
+      backendProbePromise = null;
+    }
     return hasReal;
   }
 
@@ -577,9 +587,45 @@
       job.chunks.length = 0;
 
       let outBlob;
-      if (job.kind === 'image') outBlob = await processImageJob(job, inputBlob);
-      else if (job.kind === 'audio') outBlob = await processAudioJob(job, inputBlob);
-      else outBlob = await processVideoJob(job, inputBlob);
+      const DC = window.DeviceConverter;
+      if (job.kind === 'image') {
+        if (DC && typeof DC.convertImageOnDevice === 'function') {
+          const fileObj = new File([inputBlob], job.downloadName.replace(/_convertido|_upscale/i, ''), { type: inputBlob.type || 'application/octet-stream' });
+          const res = await DC.convertImageOnDevice(fileObj, job.targetFormat, job.options, (pct, stage) => {
+            job.status = 'converting';
+            job.progress = pct;
+            if (stage) job.stage = stage;
+          });
+          job.mediaInfo = res.mediaInfo || null;
+          outBlob = res.blob;
+        } else {
+          outBlob = await processImageJob(job, inputBlob);
+        }
+      } else if (job.kind === 'audio') {
+        outBlob = await processAudioJob(job, inputBlob);
+      } else {
+        if (DC && typeof DC.convertVideoOnDevice === 'function') {
+          const origName = job.originalName || job.downloadName || 'video.mp4';
+          const fileObj = new File([inputBlob], origName, { type: 'application/octet-stream' });
+          const res = await DC.convertVideoOnDevice(
+            fileObj,
+            job.targetFormat,
+            job.options,
+            (pct, stage, _meta, speed, etaSec) => {
+              job.status = 'converting';
+              job.progress = pct;
+              if (stage) job.stage = stage;
+              if (speed) job.speed = speed;
+              if (Number.isFinite(etaSec)) job.etaSec = etaSec;
+            },
+            () => Boolean(job.canceled)
+          );
+          job.mediaInfo = res.mediaInfo || null;
+          outBlob = res.blob;
+        } else {
+          outBlob = await processVideoJob(job, inputBlob);
+        }
+      }
 
       if (job.canceled) return;
       if (!outBlob || outBlob.size <= 0) {
@@ -678,6 +724,7 @@
       const job = {
         id,
         kind,
+        originalName: String(body.filename || 'arquivo').slice(0, 140),
         expectedSize,
         uploadedBytes: 0,
         chunks: [],

@@ -12,6 +12,8 @@
     "@tensorflow/tfjs": "^4.22.0",
     "@upscalerjs/esrgan-slim": "^1.0.0",
     "express": "^4.21.2",
-    "upscaler": "^1.0.0"
+    "mp4-muxer": "^5.2.2",
+    "upscaler": "^1.0.0",
+    "webm-muxer": "^5.1.4"
   }
 }

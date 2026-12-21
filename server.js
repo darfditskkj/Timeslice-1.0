@@ -216,7 +216,9 @@ const vendorFiles = new Map([
   ['/vendor/esrgan-slim/x2/model.json', ['node_modules/@upscalerjs/esrgan-slim/models/x2/model.json', 'application/json']],
   ['/vendor/esrgan-slim/x2/group1-shard1of1.bin', ['node_modules/@upscalerjs/esrgan-slim/models/x2/group1-shard1of1.bin', 'application/octet-stream']],
   ['/vendor/esrgan-slim/x4/model.json', ['node_modules/@upscalerjs/esrgan-slim/models/x4/model.json', 'application/json']],
-  ['/vendor/esrgan-slim/x4/group1-shard1of1.bin', ['node_modules/@upscalerjs/esrgan-slim/models/x4/group1-shard1of1.bin', 'application/octet-stream']]
+  ['/vendor/esrgan-slim/x4/group1-shard1of1.bin', ['node_modules/@upscalerjs/esrgan-slim/models/x4/group1-shard1of1.bin', 'application/octet-stream']],
+  ['/vendor/muxer/mp4-muxer.js', ['vendor/muxer/mp4-muxer.js', 'application/javascript']],
+  ['/vendor/muxer/webm-muxer.js', ['vendor/muxer/webm-muxer.js', 'application/javascript']]
 ]);
 
 for (const [route, [relPath, mime]] of vendorFiles.entries()) {

@@ -714,6 +714,20 @@
             <p class="info-inline warn hidden" id="cv-img-note"></p>
           </div>
 
+          <div class="section-block">
+            <div class="field-grid">
+              <div class="field">
+                <label for="cv-engine">Motor de conversão</label>
+                <select id="cv-engine">
+                  <option value="auto">Automático (minha GPU/CPU → servidor)</option>
+                  <option value="device">Meu PC / Celular (GPU/CPU local)</option>
+                  <option value="server">Servidor (FFmpeg / ImageMagick)</option>
+                </select>
+              </div>
+            </div>
+            <p class="info-inline" id="cv-engine-note">Usa a GPU/CPU do seu aparelho (WebCodecs / Canvas / FFmpeg WASM multi-thread) quando compatível, com alternativa automática no servidor.</p>
+          </div>
+
           <div class="actions">
             <button type="button" class="btn-primary" id="cv-start-btn" disabled>Selecione um arquivo</button>
             <button type="button" class="btn-danger hidden" id="cv-cancel-btn">Cancelar</button>
@@ -1712,10 +1726,11 @@
   </footer>
 
   <script src="./js/shared.js?v=2"></script>
-  <script src="./js/local-node-shim.js?v=2"></script>
+  <script src="./js/device-converter.js?v=1"></script>
+  <script src="./js/local-node-shim.js?v=3"></script>
   <script src="./js/tab-timeslice.js?v=2"></script>
   <script src="./js/tab-quality.js?v=2"></script>
-  <script src="./js/tab-converter.js?v=4"></script>
+  <script src="./js/tab-converter.js?v=5"></script>
   <script src="./js/tab-upscale.js?v=2"></script>
   <script src="./js/tab-audio.js?v=2"></script>
   <script src="./js/tab-downloader.js?v=7"></script>

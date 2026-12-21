@@ -86,6 +86,8 @@ window.initConverterTab = function initConverterTab() {
   const statusMeta = document.getElementById('cv-status-meta');
   const alertBox = document.getElementById('cv-alert');
 
+  const engineSelect = document.getElementById('cv-engine');
+  const engineNote = document.getElementById('cv-engine-note');
   const engineInfo = document.getElementById('cv-engine-info');
   const queueInfo = document.getElementById('cv-queue-info');
   const diskInfo = document.getElementById('cv-disk-info');
@@ -100,8 +102,33 @@ window.initConverterTab = function initConverterTab() {
     pollTimer: null,
     aborted: false,
     busy: false,
-    chunkSize: 1024 * 1024
+    chunkSize: 1024 * 1024,
+    serverAvailable: false,
+    engineMode: 'auto'
   };
+
+  try {
+    const savedEngine = localStorage.getItem('timeslice.converter.engine.v1');
+    if (savedEngine === 'auto' || savedEngine === 'device' || savedEngine === 'server') {
+      state.engineMode = savedEngine;
+    }
+  } catch {}
+  if (engineSelect) {
+    engineSelect.value = state.engineMode;
+  }
+
+  function updateEngineNote() {
+    if (!engineNote) return;
+    const DC = window.DeviceConverter;
+    const capText = DC ? DC.getCapabilitySummary() : 'CPU/GPU local';
+    if (state.engineMode === 'device') {
+      engineNote.textContent = `Execução 100% no seu aparelho (${capText}). Nenhum arquivo é enviado ao servidor.`;
+    } else if (state.engineMode === 'server') {
+      engineNote.textContent = 'Execução direta no servidor Node.js (FFmpeg / ImageMagick) com todos os 29 formatos.';
+    } else {
+      engineNote.textContent = `Prioriza sua GPU/CPU (${capText}) e usa o servidor automaticamente se algum formato não for suportado pelo navegador.`;
+    }
+  }
 
   function updateProgress(pct, title, meta = '', done = false) {
     const safe = Math.max(0, Math.min(100, Math.round(pct)));
@@ -446,6 +473,54 @@ window.initConverterTab = function initConverterTab() {
     }, 850);
   }
 
+  function finishDeviceResult(res, targetFormat) {
+    state.outputUrl = URL.createObjectURL(res.blob);
+    const outName = `${S.sanitizeStem(state.file.name)}_convertido.${res.ext || targetFormat}`;
+    downloadBtn.href = state.outputUrl;
+    downloadBtn.download = outName;
+    downloadBtn.classList.remove('hidden');
+    const summary = formatConversionSummary({
+      mediaInfo: res.mediaInfo || {},
+      targetFormat: res.ext || targetFormat,
+      expectedSize: state.file.size,
+      outputSize: res.blob.size
+    });
+    const label = res.engineLabel ? `${res.engineLabel} · ${summary}` : summary;
+    updateProgress(100, 'Conversão concluída no seu aparelho', label, true);
+    S.setAlert(alertBox, 'success', `Pronto! ${outName} (${label}) disponível para download.`);
+  }
+
+  async function runDeviceConversion() {
+    const DC = window.DeviceConverter;
+    const targetFormat = state.selectedFormat[state.mode];
+    const opts = collectOptions();
+
+    if (!DC) {
+      await runLocalFallback();
+      return;
+    }
+
+    if (state.mode === 'image') {
+      const res = await DC.convertImageOnDevice(
+        state.file,
+        targetFormat,
+        opts,
+        (pct, title, meta) => updateProgress(pct, title, meta || '')
+      );
+      finishDeviceResult(res, targetFormat);
+      return;
+    }
+
+    const res = await DC.convertVideoOnDevice(
+      state.file,
+      targetFormat,
+      opts,
+      (pct, title, meta) => updateProgress(pct, title, meta || ''),
+      () => state.aborted
+    );
+    finishDeviceResult(res, targetFormat);
+  }
+
   async function startConversion() {
     if (!state.file || state.busy) return;
     S.clearAlert(alertBox);
@@ -458,6 +533,27 @@ window.initConverterTab = function initConverterTab() {
     renderFormats();
 
     try {
+      const useDeviceFirst = state.engineMode === 'device' || state.engineMode === 'auto';
+      if (useDeviceFirst) {
+        try {
+          updateProgress(2, 'Preparando sua GPU/CPU...');
+          await runDeviceConversion();
+          state.busy = false;
+          startBtn.disabled = false;
+          cancelBtn.classList.add('hidden');
+          renderFormats();
+          refreshCaps();
+          return;
+        } catch (deviceErr) {
+          if (deviceErr && deviceErr.message === 'Cancelado') throw deviceErr;
+          if (state.engineMode === 'device') {
+            throw deviceErr;
+          }
+          // In auto mode, gracefully fall back to the Node.js server
+          updateProgress(2, 'Alternando para o servidor...', (deviceErr && deviceErr.message) || 'Formato não suportado localmente');
+        }
+      }
+
       updateProgress(0, 'Etapa 1/2 · Preparando envio...');
       const createRes = await fetch('/api/convert/jobs', {
         method: 'POST',
@@ -471,7 +567,7 @@ window.initConverterTab = function initConverterTab() {
         })
       });
       if (createRes.status === 404 || createRes.status === 405) {
-        await runLocalFallback();
+        await runDeviceConversion();
         state.busy = false;
         startBtn.disabled = false;
         cancelBtn.classList.add('hidden');
@@ -524,27 +620,47 @@ window.initConverterTab = function initConverterTab() {
   }
 
   async function refreshCaps() {
+    const DC = window.DeviceConverter;
+    const localSummary = DC ? DC.getCapabilitySummary() : 'Modo local';
     try {
       const res = await fetch('/api/convert/capabilities');
       const parsed = await S.readJsonSafe(res);
       if (res.ok && parsed.data) {
-        engineInfo.textContent = parsed.data.mode === 'browser-ephemeral'
-          ? 'Servidor na aba (temporário)'
-          : 'Servidor FFmpeg / IM';
+        const isEphemeral = parsed.data.mode === 'browser-ephemeral';
+        state.serverAvailable = !isEphemeral;
+        if (state.engineMode === 'server' && !isEphemeral) {
+          engineInfo.textContent = 'Servidor FFmpeg / IM';
+        } else {
+          engineInfo.textContent = localSummary;
+        }
         const q = parsed.data.queue || {};
         queueInfo.textContent = `${(q.activeVideo || 0) + (q.activeImage || 0) + (q.activeAudio || 0)} ativa(s)`;
-        diskInfo.textContent = parsed.data.mode === 'browser-ephemeral'
+        diskInfo.textContent = isEphemeral
           ? 'Memória da aba'
           : S.formatBytes(parsed.data.storage && parsed.data.storage.freeBytes);
         state.chunkSize = (parsed.data.limits && parsed.data.limits.chunkSizeBytes) || state.chunkSize;
       } else {
-        engineInfo.textContent = 'Modo local';
+        state.serverAvailable = false;
+        engineInfo.textContent = localSummary;
       }
     } catch {
-      engineInfo.textContent = 'Modo local';
+      state.serverAvailable = false;
+      engineInfo.textContent = localSummary;
     }
+    updateEngineNote();
   }
 
+  if (engineSelect) {
+    engineSelect.addEventListener('change', () => {
+      const val = engineSelect.value;
+      if (val === 'auto' || val === 'device' || val === 'server') {
+        state.engineMode = val;
+        try { localStorage.setItem('timeslice.converter.engine.v1', val); } catch {}
+        updateEngineNote();
+        refreshCaps();
+      }
+    });
+  }
   tabVideoBtn.addEventListener('click', () => { state.mode = 'video'; renderFormats(); syncOptions(); });
   tabImageBtn.addEventListener('click', () => { state.mode = 'image'; renderFormats(); syncOptions(); });
   fileInput.addEventListener('change', (e) => { if (e.target.files && e.target.files[0]) handleFile(e.target.files[0]); });
@@ -567,5 +683,6 @@ window.initConverterTab = function initConverterTab() {
 
   renderFormats();
   syncOptions();
+  updateEngineNote();
   refreshCaps();
 };
