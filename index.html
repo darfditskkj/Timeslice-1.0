@@ -2,899 +2,1219 @@
 <html lang="pt-BR">
 <head>
   <meta charset="UTF-8">
-  <meta name="viewport" content="width=device-width, initial-scale=1.0">
-  <title>TimeSlice — Hub de Ferramentas</title>
-  <meta name="description" content="Central de acesso para as ferramentas de vídeo TimeSlice Pro e AST Engine Pro, processadas localmente no navegador com FFmpeg WebAssembly.">
-  <meta property="og:title" content="TimeSlice — Hub de Ferramentas">
-  <meta property="og:description" content="Acesse o TimeSlice Pro e o AST Engine Pro em um só lugar, com processamento local via FFmpeg WebAssembly.">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0, viewport-fit=cover">
+  <title>TimeSlice Studio — Vídeo, Imagem, Upscale IA e Áudio</title>
+  <meta name="description" content="Suíte unificada TimeSlice com fatiamento temporal, AST Engine Quality, Conversor Universal, Upscale Pro com IA local para imagens e Conversor de Áudio com visualizador de onda sonora.">
+  <meta property="og:title" content="TimeSlice Studio — Vídeo, Imagem, Upscale IA e Áudio">
+  <meta property="og:description" content="Todas as ferramentas TimeSlice reunidas em um único site: TimeSlice Pro, Quality, Conversor, Upscale IA e Áudio com onda sonora.">
   <link rel="preconnect" href="https://fonts.googleapis.com" crossorigin="anonymous">
   <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin="anonymous">
-  <link href="https://fonts.googleapis.com/css2?family=IBM+Plex+Mono:wght@400;500&family=Plus+Jakarta+Sans:wght@400;600;700&display=swap" rel="stylesheet" crossorigin="anonymous">
-  <script src="coi-serviceworker.js"></script>
-  <style>
-    :root {
-      --bg: #09090b;
-      --surface: #141417;
-      --surface-hover: #19191d;
-      --border: #26262b;
-      --border-strong: #34343b;
-      --text: #f5f5f7;
-      --text-muted: #a1a1aa;
-      --text-subtle: #71717a;
-      --blue: #0a84ff;
-      --blue-hover: #2994ff;
-      --teal: #00f2ea;
-      --teal-soft: rgba(0, 242, 234, 0.08);
-      --blue-soft: rgba(10, 132, 255, 0.1);
-      --radius-lg: 18px;
-      --radius-md: 12px;
-      --radius-sm: 8px;
-      --font-sans: "Plus Jakarta Sans", -apple-system, BlinkMacSystemFont, "Segoe UI", sans-serif;
-      --font-mono: "IBM Plex Mono", ui-monospace, SFMono-Regular, Menlo, monospace;
-      --ease: cubic-bezier(0.16, 1, 0.3, 1);
-    }
-
-    * {
-      box-sizing: border-box;
-    }
-
-    html {
-      scroll-behavior: smooth;
-      background: var(--bg);
-      color: var(--text);
-    }
-
-    body {
-      margin: 0;
-      min-height: 100vh;
-      font-family: var(--font-sans);
-      background: var(--bg);
-      color: var(--text);
-      line-height: 1.6;
-      letter-spacing: 0.005em;
-      -webkit-font-smoothing: antialiased;
-    }
-
-    a {
-      color: inherit;
-      text-decoration: none;
-    }
-
-    a:focus-visible,
-    button:focus-visible {
-      outline: 2px solid var(--blue);
-      outline-offset: 3px;
-    }
-
-    .container {
-      width: 100%;
-      max-width: 1120px;
-      margin: 0 auto;
-      padding: 0 24px;
-    }
-
-    /* Top Bar Contract: 3 zones, 1 row */
-    .topbar {
-      position: sticky;
-      top: 0;
-      z-index: 50;
-      background: rgba(9, 9, 11, 0.88);
-      backdrop-filter: blur(12px);
-      border-bottom: 1px solid var(--border);
-    }
-
-    .topbar-inner {
-      height: 68px;
-      display: flex;
-      align-items: center;
-      justify-content: space-between;
-      gap: 32px;
-    }
-
-    .brand {
-      font-size: 1.05rem;
-      font-weight: 700;
-      letter-spacing: -0.02em;
-      white-space: nowrap;
-      flex-shrink: 0;
-      color: var(--text);
-    }
-
-    .topnav {
-      display: flex;
-      align-items: center;
-      gap: 28px;
-    }
-
-    .topnav a {
-      font-size: 0.9rem;
-      color: var(--text-muted);
-      white-space: nowrap;
-      flex-shrink: 0;
-      padding: 4px 0;
-      border-bottom: 1px solid transparent;
-      transition: color 180ms var(--ease), border-color 180ms var(--ease);
-    }
-
-    .topnav a:hover {
-      color: var(--text);
-      border-bottom-color: var(--border-strong);
-    }
-
-    .btn-primary {
-      display: inline-flex;
-      align-items: center;
-      justify-content: center;
-      padding: 10px 20px;
-      min-height: 40px;
-      border-radius: var(--radius-sm);
-      background: var(--blue);
-      color: #ffffff;
-      font-size: 0.875rem;
-      font-weight: 600;
-      white-space: nowrap;
-      flex-shrink: 0;
-      transition: background 180ms var(--ease), transform 180ms var(--ease);
-    }
-
-    .btn-primary:hover {
-      background: var(--blue-hover);
-      transform: translateY(-1px);
-    }
-
-    .btn-outline {
-      display: inline-flex;
-      align-items: center;
-      justify-content: center;
-      padding: 10px 20px;
-      min-height: 44px;
-      border-radius: var(--radius-sm);
-      background: transparent;
-      border: 1px solid var(--border-strong);
-      color: var(--text);
-      font-size: 0.9rem;
-      font-weight: 600;
-      white-space: nowrap;
-      flex-shrink: 0;
-      transition: border-color 180ms var(--ease), background 180ms var(--ease), transform 180ms var(--ease);
-    }
-
-    .btn-outline:hover {
-      border-color: var(--teal);
-      background: var(--teal-soft);
-      transform: translateY(-1px);
-    }
-
-    .btn-card-blue {
-      display: inline-flex;
-      align-items: center;
-      justify-content: center;
-      padding: 10px 20px;
-      min-height: 44px;
-      border-radius: var(--radius-sm);
-      background: var(--blue);
-      color: #ffffff;
-      font-size: 0.9rem;
-      font-weight: 600;
-      white-space: nowrap;
-      flex-shrink: 0;
-      transition: background 180ms var(--ease), transform 180ms var(--ease);
-    }
-
-    .btn-card-blue:hover {
-      background: var(--blue-hover);
-      transform: translateY(-1px);
-    }
-
-    /* Hero */
-    .hero {
-      padding: 72px 0 48px;
-    }
-
-    .hero-kicker {
-      font-size: 0.85rem;
-      color: var(--text-muted);
-      margin: 0 0 14px;
-    }
-
-    .hero h1 {
-      margin: 0 0 18px;
-      font-size: clamp(2.1rem, 4vw, 3.25rem);
-      font-weight: 700;
-      line-height: 1.12;
-      letter-spacing: -0.03em;
-      max-width: 18ch;
-      text-wrap: balance;
-    }
-
-    .hero-lead {
-      margin: 0;
-      max-width: 60ch;
-      font-size: 1.05rem;
-      color: var(--text-muted);
-      line-height: 1.65;
-    }
-
-    /* Tools Grid */
-    .tools-section {
-      padding: 12px 0 72px;
-    }
-
-    .tools-grid {
-      display: grid;
-      grid-template-columns: repeat(3, minmax(0, 1fr));
-      gap: 24px;
-      align-items: stretch;
-    }
-
-    .tool-card {
-      background: var(--surface);
-      border: 1px solid var(--border);
-      border-radius: var(--radius-lg);
-      padding: 28px;
-      display: flex;
-      flex-direction: column;
-      gap: 20px;
-      transition: border-color 180ms var(--ease), background 180ms var(--ease);
-    }
-
-    .tool-card:hover {
-      background: var(--surface-hover);
-      border-color: var(--border-strong);
-    }
-
-    .tool-card.card-timeslice:hover {
-      border-color: rgba(10, 132, 255, 0.55);
-    }
-
-    .tool-card.card-ast:hover {
-      border-color: rgba(0, 242, 234, 0.45);
-    }
-
-    .tool-card.card-converter:hover {
-      border-color: rgba(50, 215, 75, 0.45);
-    }
-
-    .btn-card-green {
-      display: inline-flex;
-      align-items: center;
-      justify-content: center;
-      padding: 10px 20px;
-      min-height: 44px;
-      border-radius: var(--radius-sm);
-      background: transparent;
-      border: 1px solid var(--border-strong);
-      color: var(--text);
-      font-size: 0.9rem;
-      font-weight: 600;
-      white-space: nowrap;
-      flex-shrink: 0;
-      transition: border-color 180ms var(--ease), background 180ms var(--ease), transform 180ms var(--ease);
-    }
-
-    .btn-card-green:hover {
-      border-color: #32d74b;
-      background: rgba(50, 215, 75, 0.1);
-      transform: translateY(-1px);
-    }
-
-    .table-link.green:hover {
-      color: #32d74b;
-      border-color: #32d74b;
-    }
-
-    .tool-visual {
-      width: 100%;
-      aspect-ratio: 16 / 7;
-      border-radius: var(--radius-md);
-      background: #0d0d10;
-      border: 1px solid var(--border);
-      overflow: hidden;
-      display: flex;
-      align-items: center;
-      justify-content: center;
-    }
-
-    .tool-visual svg {
-      width: 100%;
-      height: 100%;
-      display: block;
-    }
-
-    .tool-meta {
-      display: flex;
-      flex-wrap: wrap;
-      align-items: center;
-      gap: 8px;
-      font-size: 0.8rem;
-      color: var(--text-subtle);
-    }
-
-    .tool-body {
-      display: flex;
-      flex-direction: column;
-      gap: 10px;
-      flex: 1;
-    }
-
-    .tool-title-row {
-      display: flex;
-      align-items: baseline;
-      justify-content: space-between;
-      gap: 12px;
-    }
-
-    .tool-title {
-      margin: 0;
-      font-size: 1.4rem;
-      font-weight: 700;
-      letter-spacing: -0.02em;
-      color: var(--text);
-    }
-
-    .tool-route {
-      font-family: var(--font-mono);
-      font-size: 0.78rem;
-      color: var(--text-subtle);
-      white-space: nowrap;
-      flex-shrink: 0;
-    }
-
-    .tool-desc {
-      margin: 0;
-      font-size: 0.95rem;
-      color: var(--text-muted);
-      line-height: 1.6;
-    }
-
-    .tool-specs {
-      margin: 6px 0 0;
-      padding: 16px 0 0;
-      border-top: 1px solid var(--border);
-      list-style: none;
-      display: grid;
-      grid-template-columns: repeat(2, minmax(0, 1fr));
-      gap: 10px 16px;
-      font-size: 0.85rem;
-      color: var(--text-muted);
-    }
-
-    .tool-specs li {
-      display: flex;
-      flex-direction: column;
-      gap: 2px;
-    }
-
-    .spec-label {
-      font-size: 0.75rem;
-      color: var(--text-subtle);
-    }
-
-    .spec-value {
-      color: var(--text);
-      font-weight: 600;
-      font-variant-numeric: tabular-nums;
-    }
-
-    .tool-footer {
-      margin-top: auto;
-      padding-top: 4px;
-      display: flex;
-      align-items: center;
-      justify-content: space-between;
-      gap: 16px;
-    }
-
-    .tool-action-note {
-      font-size: 0.82rem;
-      color: var(--text-subtle);
-    }
-
-    /* Comparison Section */
-    .section {
-      padding: 64px 0;
-      border-top: 1px solid var(--border);
-    }
-
-    .section-header {
-      margin-bottom: 32px;
-    }
-
-    .section-header h2 {
-      margin: 0 0 8px;
-      font-size: clamp(1.5rem, 2.5vw, 1.9rem);
-      font-weight: 700;
-      letter-spacing: -0.025em;
-    }
-
-    .section-header p {
-      margin: 0;
-      color: var(--text-muted);
-      font-size: 0.95rem;
-      max-width: 62ch;
-    }
-
-    .table-wrap {
-      width: 100%;
-      overflow-x: auto;
-    }
-
-    table {
-      width: 100%;
-      border-collapse: collapse;
-      min-width: 560px;
-    }
-
-    th,
-    td {
-      padding: 14px 16px;
-      text-align: left;
-      border-bottom: 1px solid var(--border);
-      font-size: 0.9rem;
-    }
-
-    th {
-      font-size: 0.8rem;
-      font-weight: 600;
-      color: var(--text-subtle);
-    }
-
-    td:first-child {
-      color: var(--text-muted);
-      width: 24%;
-    }
-
-    td {
-      color: var(--text);
-      font-variant-numeric: tabular-nums;
-    }
-
-    tbody tr:hover {
-      background: rgba(255, 255, 255, 0.02);
-    }
-
-    .table-link {
-      font-weight: 600;
-      border-bottom: 1px solid var(--border-strong);
-      padding-bottom: 2px;
-      transition: color 180ms var(--ease), border-color 180ms var(--ease);
-    }
-
-    .table-link.blue:hover {
-      color: var(--blue);
-      border-color: var(--blue);
-    }
-
-    .table-link.teal:hover {
-      color: var(--teal);
-      border-color: var(--teal);
-    }
-
-    /* Compatibility Grid */
-    .notes-grid {
-      display: grid;
-      grid-template-columns: repeat(3, minmax(0, 1fr));
-      gap: 32px;
-    }
-
-    .note-item h3 {
-      margin: 0 0 8px;
-      font-size: 1rem;
-      font-weight: 600;
-      color: var(--text);
-    }
-
-    .note-item p {
-      margin: 0;
-      font-size: 0.9rem;
-      color: var(--text-muted);
-      line-height: 1.65;
-    }
-
-    /* Footer */
-    .footer {
-      border-top: 1px solid var(--border);
-      padding: 28px 0 40px;
-      margin-top: 24px;
-    }
-
-    .footer-inner {
-      display: flex;
-      align-items: center;
-      justify-content: space-between;
-      flex-wrap: wrap;
-      gap: 16px;
-      font-size: 0.85rem;
-      color: var(--text-subtle);
-    }
-
-    .footer-links {
-      display: flex;
-      align-items: center;
-      gap: 24px;
-    }
-
-    .footer-links a {
-      color: var(--text-muted);
-      transition: color 180ms var(--ease);
-      white-space: nowrap;
-    }
-
-    .footer-links a:hover {
-      color: var(--text);
-    }
-
-    @media (max-width: 1040px) {
-      .tools-grid {
-        grid-template-columns: repeat(2, minmax(0, 1fr));
-      }
-    }
-
-    @media (max-width: 860px) {
-      .tools-grid {
-        grid-template-columns: 1fr;
-      }
-
-      .notes-grid {
-        grid-template-columns: 1fr;
-        gap: 24px;
-      }
-
-      .topnav {
-        display: none;
-      }
-
-      .hero {
-        padding: 48px 0 32px;
-      }
-
-      .tool-card {
-        padding: 22px;
-      }
-    }
-
-    @media (prefers-reduced-motion: reduce) {
-      html {
-        scroll-behavior: auto;
-      }
-
-      *,
-      *::before,
-      *::after {
-        transition-duration: 0.01ms !important;
-      }
-    }
-  </style>
+  <link href="https://fonts.googleapis.com/css2?family=IBM+Plex+Mono:wght@400;500&family=Plus+Jakarta+Sans:wght@400;500;600;700&display=swap" rel="stylesheet" crossorigin="anonymous">
+  <link rel="stylesheet" href="/css/studio.css?v=1">
+  <script src="/coi-serviceworker.js"></script>
 </head>
 <body>
   <header class="topbar">
     <div class="container topbar-inner">
-      <a href="index.html" class="brand">TimeSlice</a>
-      <nav class="topnav" aria-label="Navegação principal">
-        <a href="#ferramentas">Ferramentas</a>
-        <a href="#comparativo">Comparativo</a>
-        <a href="#compatibilidade">Compatibilidade</a>
+      <button type="button" class="brand" data-target="home">TimeSlice</button>
+      <nav class="studio-nav" role="tablist" aria-label="Ferramentas TimeSlice">
+        <button type="button" class="nav-tab active" role="tab" aria-selected="true" data-target="home">Início</button>
+        <button type="button" class="nav-tab" role="tab" aria-selected="false" data-target="timeslice">TimeSlice</button>
+        <button type="button" class="nav-tab" role="tab" aria-selected="false" data-target="quality">Quality</button>
+        <button type="button" class="nav-tab" role="tab" aria-selected="false" data-target="converter">Conversor</button>
+        <button type="button" class="nav-tab" role="tab" aria-selected="false" data-target="upscale">Upscale IA</button>
+        <button type="button" class="nav-tab" role="tab" aria-selected="false" data-target="audio">Áudio</button>
+        <button type="button" class="nav-tab" role="tab" aria-selected="false" data-target="downloader">Downloader</button>
+        <button type="button" class="nav-tab" role="tab" aria-selected="false" data-target="effectcraft">EffectCraft</button>
       </nav>
-      <a href="timeslice.html" class="btn-primary">Abrir TimeSlice Pro</a>
+      <button type="button" class="topbar-cta" data-target="upscale">Abrir Upscale IA</button>
     </div>
   </header>
 
-  <main>
-    <section class="hero">
-      <div class="container">
-        <p class="hero-kicker">Hub local de vídeo · Processamento no navegador</p>
-        <h1>Todas as ferramentas TimeSlice em um só lugar</h1>
+  <main class="container">
+    <!-- ==================== TAB: HOME ==================== -->
+    <section class="tab-view active" id="view-home" aria-label="Visão geral das ferramentas">
+      <div class="hero">
+        <p class="hero-kicker">Estúdio unificado · Vídeo, imagem, upscale IA e áudio</p>
+        <h1>Todas as ferramentas TimeSlice em um único lugar</h1>
         <p class="hero-lead">
-          Escolha entre fatiar quadros no tempo com o TimeSlice Pro, otimizar arquivos MP4 com o AST Engine Pro ou converter vídeos e imagens de alta capacidade no Conversor Universal.
+          Alterne entre TimeSlice Pro, AST Engine Quality, Conversor Universal, Upscale Pro (com IA neural local para imagens) e o novo Conversor de Áudio com visualizador de onda sonora — sem sair da mesma interface.
         </p>
       </div>
-    </section>
 
-    <section class="tools-section" id="ferramentas" aria-label="Ferramentas disponíveis">
-      <div class="container">
-        <div class="tools-grid">
-          <!-- Card 1: TimeSlice Pro -->
-          <article class="tool-card card-timeslice">
-            <a href="timeslice.html" class="tool-visual" aria-label="Abrir TimeSlice Pro">
-              <svg viewBox="0 0 480 210" fill="none" xmlns="http://www.w3.org/2000/svg" role="img" aria-label="Representação visual de fatias temporais de vídeo deslocadas em sequência">
-                <rect width="480" height="210" fill="#0d0d10"/>
-                <g opacity="0.16">
-                  <line x1="0" y1="35" x2="480" y2="35" stroke="#52525b" stroke-width="1"/>
-                  <line x1="0" y1="70" x2="480" y2="70" stroke="#52525b" stroke-width="1"/>
-                  <line x1="0" y1="105" x2="480" y2="105" stroke="#52525b" stroke-width="1"/>
-                  <line x1="0" y1="140" x2="480" y2="140" stroke="#52525b" stroke-width="1"/>
-                  <line x1="0" y1="175" x2="480" y2="175" stroke="#52525b" stroke-width="1"/>
-                </g>
-                <g transform="translate(56, 26)">
-                  <rect x="0" y="0" width="236" height="16" rx="4" fill="#0a84ff" fill-opacity="0.24" stroke="#0a84ff" stroke-opacity="0.55"/>
-                  <rect x="16" y="23" width="236" height="16" rx="4" fill="#0a84ff" fill-opacity="0.32" stroke="#0a84ff" stroke-opacity="0.65"/>
-                  <rect x="32" y="46" width="236" height="16" rx="4" fill="#0a84ff" fill-opacity="0.42" stroke="#0a84ff" stroke-opacity="0.72"/>
-                  <rect x="48" y="69" width="236" height="16" rx="4" fill="#0a84ff" fill-opacity="0.54" stroke="#0a84ff" stroke-opacity="0.8"/>
-                  <rect x="64" y="92" width="236" height="16" rx="4" fill="#0a84ff" fill-opacity="0.66" stroke="#0a84ff" stroke-opacity="0.88"/>
-                  <rect x="80" y="115" width="236" height="16" rx="4" fill="#0a84ff" fill-opacity="0.78" stroke="#0a84ff" stroke-opacity="0.95"/>
-                  <rect x="96" y="138" width="236" height="16" rx="4" fill="#0a84ff" fill-opacity="0.94" stroke="#66b2ff"/>
-                </g>
-                <text x="56" y="198" fill="#71717a" font-family="IBM Plex Mono, monospace" font-size="11">t+0.00s</text>
-                <text x="338" y="198" fill="#a1a1aa" font-family="IBM Plex Mono, monospace" font-size="11">t+0.30s</text>
-              </svg>
-            </a>
+      <div class="tools-grid">
+        <!-- TimeSlice -->
+        <button type="button" class="tool-card" data-open-tab="timeslice">
+          <div class="tool-card-visual">
+            <svg viewBox="0 0 480 210" fill="none" xmlns="http://www.w3.org/2000/svg" aria-hidden="true">
+              <rect width="480" height="210" fill="#0d0d10"/>
+              <g transform="translate(56, 26)">
+                <rect x="0" y="0" width="236" height="16" rx="4" fill="#0a84ff" fill-opacity="0.24" stroke="#0a84ff" stroke-opacity="0.55"/>
+                <rect x="16" y="23" width="236" height="16" rx="4" fill="#0a84ff" fill-opacity="0.34" stroke="#0a84ff" stroke-opacity="0.65"/>
+                <rect x="32" y="46" width="236" height="16" rx="4" fill="#0a84ff" fill-opacity="0.46" stroke="#0a84ff" stroke-opacity="0.72"/>
+                <rect x="48" y="69" width="236" height="16" rx="4" fill="#0a84ff" fill-opacity="0.58" stroke="#0a84ff" stroke-opacity="0.8"/>
+                <rect x="64" y="92" width="236" height="16" rx="4" fill="#0a84ff" fill-opacity="0.72" stroke="#0a84ff" stroke-opacity="0.88"/>
+                <rect x="80" y="115" width="236" height="16" rx="4" fill="#0a84ff" fill-opacity="0.84" stroke="#0a84ff" stroke-opacity="0.95"/>
+                <rect x="96" y="138" width="236" height="16" rx="4" fill="#0a84ff" fill-opacity="0.96" stroke="#66b2ff"/>
+              </g>
+            </svg>
+          </div>
+          <div class="tool-meta"><span>01. Fatiamento</span><span aria-hidden="true">·</span><span>FFmpeg WASM</span></div>
+          <h2 class="tool-title">TimeSlice Pro</h2>
+          <p class="tool-desc">Divide o vídeo em 2 a 30 fatias verticais ou horizontais com atraso progressivo e fluxo normal ou invertido, direto no navegador.</p>
+          <div class="tool-action-line"><span>Execução local</span><span>Abrir aba →</span></div>
+        </button>
 
-            <div class="tool-body">
-              <div class="tool-meta">
-                <span>01. Fatiamento temporal</span>
-                <span aria-hidden="true">·</span>
-                <span>FFmpeg WASM</span>
-                <span aria-hidden="true">·</span>
-                <span>H.264 baseline</span>
-              </div>
+        <!-- Quality -->
+        <button type="button" class="tool-card" data-open-tab="quality">
+          <div class="tool-card-visual">
+            <svg viewBox="0 0 480 210" fill="none" xmlns="http://www.w3.org/2000/svg" aria-hidden="true">
+              <rect width="480" height="210" fill="#0d0d10"/>
+              <rect x="48" y="68" width="102" height="74" rx="10" fill="#18181c" stroke="#34343b"/>
+              <text x="99" y="110" text-anchor="middle" fill="#f5f5f7" font-family="IBM Plex Mono, monospace" font-size="13">MP4 / IMG</text>
+              <line x1="150" y1="105" x2="188" y2="105" stroke="#00f2ea" stroke-opacity="0.7" stroke-width="1.5"/>
+              <rect x="188" y="54" width="104" height="102" rx="10" fill="#0f2324" stroke="#00f2ea" stroke-opacity="0.65"/>
+              <text x="240" y="92" text-anchor="middle" fill="#00f2ea" font-family="IBM Plex Mono, monospace" font-size="11">V1 · V2</text>
+              <text x="240" y="116" text-anchor="middle" fill="#f5f5f7" font-family="IBM Plex Mono, monospace" font-size="11">V3 2× HD</text>
+              <line x1="292" y1="105" x2="330" y2="105" stroke="#00f2ea" stroke-opacity="0.7" stroke-width="1.5"/>
+              <rect x="330" y="68" width="102" height="74" rx="10" fill="#18181c" stroke="#00f2ea" stroke-opacity="0.45"/>
+              <text x="381" y="110" text-anchor="middle" fill="#00f2ea" font-family="IBM Plex Mono, monospace" font-size="12">AST PRO</text>
+            </svg>
+          </div>
+          <div class="tool-meta"><span>02. Otimização</span><span aria-hidden="true">·</span><span>V1 / V2 / V3</span></div>
+          <h2 class="tool-title">Quality (AST Engine)</h2>
+          <p class="tool-desc">Remux rápido (V1), re-encode CRF 14 (V2) com normalização hdlr e Upscale 2× (V3) para vídeos e imagens.</p>
+          <div class="tool-action-line"><span>Vídeos e imagens</span><span>Abrir aba →</span></div>
+        </button>
 
-              <div class="tool-title-row">
-                <h2 class="tool-title">TimeSlice Pro</h2>
-                <span class="tool-route">timeslice.html</span>
-              </div>
+        <!-- Converter -->
+        <button type="button" class="tool-card" data-open-tab="converter">
+          <div class="tool-card-visual">
+            <svg viewBox="0 0 480 210" fill="none" xmlns="http://www.w3.org/2000/svg" aria-hidden="true">
+              <rect width="480" height="210" fill="#0d0d10"/>
+              <rect x="44" y="52" width="114" height="46" rx="8" fill="#18181c" stroke="#34343b"/>
+              <text x="101" y="80" text-anchor="middle" fill="#f5f5f7" font-family="IBM Plex Mono, monospace" font-size="12">VÍDEO 5 GB</text>
+              <rect x="44" y="112" width="114" height="46" rx="8" fill="#18181c" stroke="#34343b"/>
+              <text x="101" y="140" text-anchor="middle" fill="#f5f5f7" font-family="IBM Plex Mono, monospace" font-size="12">IMAGEM 4K</text>
+              <line x1="158" y1="75" x2="210" y2="105" stroke="#32d74b" stroke-opacity="0.7" stroke-width="1.5"/>
+              <line x1="158" y1="135" x2="210" y2="105" stroke="#32d74b" stroke-opacity="0.7" stroke-width="1.5"/>
+              <rect x="210" y="72" width="66" height="66" rx="10" fill="#112415" stroke="#32d74b" stroke-opacity="0.7"/>
+              <text x="243" y="109" text-anchor="middle" fill="#32d74b" font-family="IBM Plex Mono, monospace" font-size="11">1 MB</text>
+              <line x1="276" y1="105" x2="322" y2="105" stroke="#32d74b" stroke-opacity="0.7" stroke-width="1.5"/>
+              <rect x="322" y="52" width="114" height="106" rx="10" fill="#18181c" stroke="#32d74b" stroke-opacity="0.45"/>
+              <text x="379" y="96" text-anchor="middle" fill="#f5f5f7" font-family="IBM Plex Mono, monospace" font-size="11">MP4 · MKV</text>
+              <text x="379" y="118" text-anchor="middle" fill="#a1a1aa" font-family="IBM Plex Mono, monospace" font-size="11">WEBP · AVIF</text>
+            </svg>
+          </div>
+          <div class="tool-meta"><span>03. Conversão</span><span aria-hidden="true">·</span><span>29 formatos</span></div>
+          <h2 class="tool-title">Conversor Universal</h2>
+          <p class="tool-desc">17 formatos de vídeo/animação/áudio extraído e 12 formatos de imagem com envio em blocos de 1 MB e auto-limpeza.</p>
+          <div class="tool-action-line"><span>Auto-detecção</span><span>Abrir aba →</span></div>
+        </button>
 
-              <p class="tool-desc">
-                Divide o vídeo em múltiplas faixas verticais ou horizontais com atraso progressivo entre cada fatia, criando o efeito visual de time-slice com fluxo normal ou invertido.
-              </p>
+        <!-- Upscale IA -->
+        <button type="button" class="tool-card" data-open-tab="upscale">
+          <div class="tool-card-visual">
+            <svg viewBox="0 0 480 210" fill="none" xmlns="http://www.w3.org/2000/svg" aria-hidden="true">
+              <rect width="480" height="210" fill="#0d0d10"/>
+              <rect x="52" y="70" width="90" height="70" rx="8" fill="#18181c" stroke="#34343b"/>
+              <rect x="68" y="86" width="18" height="18" fill="#2e2e36"/>
+              <rect x="88" y="86" width="18" height="18" fill="#444452"/>
+              <rect x="68" y="106" width="18" height="18" fill="#444452"/>
+              <rect x="88" y="106" width="18" height="18" fill="#6d28d9"/>
+              <line x1="142" y1="105" x2="188" y2="105" stroke="#a78bfa" stroke-width="1.5"/>
+              <rect x="188" y="54" width="104" height="102" rx="10" fill="#1a1529" stroke="#a78bfa" stroke-opacity="0.7"/>
+              <text x="240" y="96" text-anchor="middle" fill="#c4b5fd" font-family="IBM Plex Mono, monospace" font-size="11">ESRGAN</text>
+              <text x="240" y="118" text-anchor="middle" fill="#f5f5f7" font-family="IBM Plex Mono, monospace" font-size="11">2× / 4× IA</text>
+              <line x1="292" y1="105" x2="338" y2="105" stroke="#a78bfa" stroke-width="1.5"/>
+              <rect x="338" y="60" width="90" height="90" rx="10" fill="#18181c" stroke="#a78bfa" stroke-opacity="0.5"/>
+              <text x="383" y="111" text-anchor="middle" fill="#f5f5f7" font-family="IBM Plex Mono, monospace" font-size="15" font-weight="600">4K</text>
+            </svg>
+          </div>
+          <div class="tool-meta"><span>04. Upscale</span><span aria-hidden="true">·</span><span>IA Local + 4K</span></div>
+          <h2 class="tool-title">Upscale Pro + IA</h2>
+          <p class="tool-desc">Rede neural ESRGAN-Slim (2× e 4×) rodando direto no navegador para imagens, além de restauração clássica até 4K para vídeos com fila 1 por vez.</p>
+          <div class="tool-action-line"><span>Antes / Depois real</span><span>Abrir aba →</span></div>
+        </button>
 
-              <ul class="tool-specs">
-                <li>
-                  <span class="spec-label">Fatias suportadas</span>
-                  <span class="spec-value">2 a 30 fatias</span>
-                </li>
-                <li>
-                  <span class="spec-label">Atraso padrão</span>
-                  <span class="spec-value">0.05 s (ajuste 0.01 s)</span>
-                </li>
-                <li>
-                  <span class="spec-label">Orientação</span>
-                  <span class="spec-value">Vertical ou Horizontal</span>
-                </li>
-                <li>
-                  <span class="spec-label">Direção do tempo</span>
-                  <span class="spec-value">Normal ou Invertido</span>
-                </li>
-              </ul>
-            </div>
+        <!-- Audio -->
+        <button type="button" class="tool-card" data-open-tab="audio">
+          <div class="tool-card-visual">
+            <svg viewBox="0 0 480 210" fill="none" xmlns="http://www.w3.org/2000/svg" aria-hidden="true">
+              <rect width="480" height="210" fill="#0d0d10"/>
+              <g fill="#f59e0b">
+                <rect x="64" y="92" width="6" height="26" rx="2" fill-opacity="0.5"/>
+                <rect x="78" y="74" width="6" height="62" rx="2" fill-opacity="0.7"/>
+                <rect x="92" y="56" width="6" height="98" rx="2" fill-opacity="0.9"/>
+                <rect x="106" y="80" width="6" height="50" rx="2" fill-opacity="0.7"/>
+                <rect x="120" y="42" width="6" height="126" rx="2"/>
+                <rect x="134" y="64" width="6" height="82" rx="2" fill-opacity="0.85"/>
+                <rect x="148" y="84" width="6" height="42" rx="2" fill-opacity="0.65"/>
+                <rect x="162" y="52" width="6" height="106" rx="2" fill-opacity="0.95"/>
+                <rect x="176" y="70" width="6" height="70" rx="2" fill-opacity="0.8"/>
+                <rect x="190" y="38" width="6" height="134" rx="2"/>
+                <rect x="204" y="60" width="6" height="90" rx="2" fill-opacity="0.88"/>
+                <rect x="218" y="82" width="6" height="46" rx="2" fill-opacity="0.6"/>
+              </g>
+              <line x1="238" y1="26" x2="238" y2="184" stroke="#ffffff" stroke-width="2"/>
+              <g fill="#52525b">
+                <rect x="246" y="76" width="6" height="58" rx="2"/>
+                <rect x="260" y="54" width="6" height="102" rx="2"/>
+                <rect x="274" y="68" width="6" height="74" rx="2"/>
+                <rect x="288" y="86" width="6" height="38" rx="2"/>
+                <rect x="302" y="58" width="6" height="94" rx="2"/>
+                <rect x="316" y="46" width="6" height="118" rx="2"/>
+                <rect x="330" y="72" width="6" height="66" rx="2"/>
+                <rect x="344" y="88" width="6" height="34" rx="2"/>
+                <rect x="358" y="62" width="6" height="86" rx="2"/>
+                <rect x="372" y="78" width="6" height="54" rx="2"/>
+                <rect x="386" y="90" width="6" height="30" rx="2"/>
+                <rect x="400" y="96" width="6" height="18" rx="2"/>
+              </g>
+            </svg>
+          </div>
+          <div class="tool-meta"><span>05. Áudio</span><span aria-hidden="true">·</span><span>Onda sonora</span></div>
+          <h2 class="tool-title">Estúdio de Áudio</h2>
+          <p class="tool-desc">Converta MP3, WAV, FLAC, M4A, OGG, OPUS e AIFF com corte preciso, normalização, espectro ao vivo e comparação A/B na onda sonora.</p>
+          <div class="tool-action-line"><span>Wave + FFT + Corte</span><span>Abrir aba →</span></div>
+        </button>
 
-            <div class="tool-footer">
-              <span class="tool-action-note">Pré-visualização imediata em vídeo</span>
-              <a href="timeslice.html" class="btn-card-blue">Abrir TimeSlice Pro</a>
-            </div>
-          </article>
+        <!-- Downloader -->
+        <button type="button" class="tool-card" data-open-tab="downloader">
+          <div class="tool-card-visual">
+            <svg viewBox="0 0 480 210" fill="none" xmlns="http://www.w3.org/2000/svg" aria-hidden="true">
+              <rect width="480" height="210" fill="#0d0d10"/>
+              <rect x="64" y="42" width="352" height="44" rx="10" fill="#18181c" stroke="#34343b"/>
+              <rect x="82" y="59" width="166" height="10" rx="5" fill="#2e2e36"/>
+              <rect x="336" y="50" width="68" height="28" rx="6" fill="#ff5c8a" fill-opacity="0.2" stroke="#ff5c8a" stroke-opacity="0.65"/>
+              <text x="370" y="68" text-anchor="middle" fill="#ff8db0" font-family="IBM Plex Mono, monospace" font-size="11">LINK</text>
+              <line x1="240" y1="86" x2="240" y2="124" stroke="#ff5c8a" stroke-width="2.5" stroke-linecap="round"/>
+              <path d="M224 110L240 126L256 110" stroke="#ff5c8a" stroke-width="2.5" stroke-linecap="round" stroke-linejoin="round"/>
+              <rect x="116" y="138" width="76" height="32" rx="8" fill="#18181c" stroke="#ff5c8a" stroke-opacity="0.45"/>
+              <text x="154" y="158" text-anchor="middle" fill="#f5f5f7" font-family="IBM Plex Mono, monospace" font-size="11">YT</text>
+              <rect x="202" y="138" width="76" height="32" rx="8" fill="#18181c" stroke="#ff5c8a" stroke-opacity="0.45"/>
+              <text x="240" y="158" text-anchor="middle" fill="#f5f5f7" font-family="IBM Plex Mono, monospace" font-size="11">IG</text>
+              <rect x="288" y="138" width="76" height="32" rx="8" fill="#18181c" stroke="#ff5c8a" stroke-opacity="0.45"/>
+              <text x="326" y="158" text-anchor="middle" fill="#f5f5f7" font-family="IBM Plex Mono, monospace" font-size="11">X / TW</text>
+            </svg>
+          </div>
+          <div class="tool-meta"><span>06. Download</span><span aria-hidden="true">·</span><span>YT · IG · X</span></div>
+          <h2 class="tool-title">Video Downloader</h2>
+          <p class="tool-desc">Baixe vídeos ou extraia apenas o áudio de links do YouTube, Instagram e Twitter / X escolhendo resolução e formato.</p>
+          <div class="tool-action-line"><span>MP4 · MKV · MP3</span><span>Abrir aba →</span></div>
+        </button>
 
-          <!-- Card 2: AST Engine Pro -->
-          <article class="tool-card card-ast">
-            <a href="quality.html" class="tool-visual" aria-label="Abrir AST Engine Pro">
-              <svg viewBox="0 0 480 210" fill="none" xmlns="http://www.w3.org/2000/svg" role="img" aria-label="Representação visual do fluxo de otimização e remux de vídeo">
-                <rect width="480" height="210" fill="#0d0d10"/>
-                <g opacity="0.16">
-                  <line x1="0" y1="52" x2="480" y2="52" stroke="#52525b" stroke-width="1"/>
-                  <line x1="0" y1="105" x2="480" y2="105" stroke="#52525b" stroke-width="1"/>
-                  <line x1="0" y1="158" x2="480" y2="158" stroke="#52525b" stroke-width="1"/>
-                </g>
-
-                <rect x="44" y="66" width="104" height="78" rx="10" fill="#18181c" stroke="#34343b"/>
-                <text x="96" y="100" text-anchor="middle" fill="#a1a1aa" font-family="IBM Plex Mono, monospace" font-size="11">INPUT</text>
-                <text x="96" y="120" text-anchor="middle" fill="#f5f5f7" font-family="IBM Plex Mono, monospace" font-size="12">MP4 / MOV</text>
-
-                <line x1="148" y1="105" x2="188" y2="105" stroke="#00f2ea" stroke-opacity="0.7" stroke-width="1.5"/>
-                <path d="M181 99L188 105L181 111" stroke="#00f2ea" stroke-opacity="0.7" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round"/>
-
-                <rect x="188" y="54" width="104" height="102" rx="10" fill="#0f2324" stroke="#00f2ea" stroke-opacity="0.65"/>
-                <text x="240" y="88" text-anchor="middle" fill="#00f2ea" font-family="IBM Plex Mono, monospace" font-size="11">MODOS</text>
-                <text x="240" y="110" text-anchor="middle" fill="#f5f5f7" font-family="IBM Plex Mono, monospace" font-size="11">V1: Remux</text>
-                <text x="240" y="130" text-anchor="middle" fill="#f5f5f7" font-family="IBM Plex Mono, monospace" font-size="11">V2: CRF 14</text>
-
-                <line x1="292" y1="105" x2="332" y2="105" stroke="#00f2ea" stroke-opacity="0.7" stroke-width="1.5"/>
-                <path d="M325 99L332 105L325 111" stroke="#00f2ea" stroke-opacity="0.7" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round"/>
-
-                <rect x="332" y="66" width="104" height="78" rx="10" fill="#18181c" stroke="#00f2ea" stroke-opacity="0.4"/>
-                <text x="384" y="100" text-anchor="middle" fill="#00f2ea" font-family="IBM Plex Mono, monospace" font-size="11">FASTSTART</text>
-                <text x="384" y="120" text-anchor="middle" fill="#f5f5f7" font-family="IBM Plex Mono, monospace" font-size="12">hdlr patch</text>
-              </svg>
-            </a>
-
-            <div class="tool-body">
-              <div class="tool-meta">
-                <span>02. Otimização de vídeo</span>
-                <span aria-hidden="true">·</span>
-                <span>Limpeza de metadados</span>
-                <span aria-hidden="true">·</span>
-                <span>Download direto</span>
-              </div>
-
-              <div class="tool-title-row">
-                <h2 class="tool-title">AST Engine Pro</h2>
-                <span class="tool-route">quality.html</span>
-              </div>
-
-              <p class="tool-desc">
-                Otimiza arquivos MP4 e MOV removendo metadados, ativando faststart para carregamento rápido e aplicando normalização binária do cabeçalho de vídeo.
-              </p>
-
-              <ul class="tool-specs">
-                <li>
-                  <span class="spec-label">Método V1</span>
-                  <span class="spec-value">Remux estável (-c copy)</span>
-                </li>
-                <li>
-                  <span class="spec-label">Método V2</span>
-                  <span class="spec-value">Máxima fidelidade (CRF 14)</span>
-                </li>
-                <li>
-                  <span class="spec-label">Normalização</span>
-                  <span class="spec-value">Patch binário hdlr</span>
-                </li>
-                <li>
-                  <span class="spec-label">Formatos aceitos</span>
-                  <span class="spec-value">MP4 e MOV</span>
-                </li>
-              </ul>
-            </div>
-
-            <div class="tool-footer">
-              <span class="tool-action-note">Gera download otimizado automático</span>
-              <a href="quality.html" class="btn-outline">Abrir AST Engine Pro</a>
-            </div>
-          </article>
-
-          <!-- Card 3: Conversor Universal -->
-          <article class="tool-card card-converter">
-            <a href="converter.html?v=5" class="tool-visual" aria-label="Abrir Conversor Universal">
-              <svg viewBox="0 0 480 210" fill="none" xmlns="http://www.w3.org/2000/svg" role="img" aria-label="Representação visual de conversão universal de vídeo e imagem">
-                <rect width="480" height="210" fill="#0d0d10"/>
-                <g opacity="0.16">
-                  <line x1="0" y1="52" x2="480" y2="52" stroke="#52525b" stroke-width="1"/>
-                  <line x1="0" y1="105" x2="480" y2="105" stroke="#52525b" stroke-width="1"/>
-                  <line x1="0" y1="158" x2="480" y2="158" stroke="#52525b" stroke-width="1"/>
-                </g>
-
-                <rect x="44" y="48" width="112" height="50" rx="8" fill="#18181c" stroke="#34343b"/>
-                <text x="100" y="77" text-anchor="middle" fill="#f5f5f7" font-family="IBM Plex Mono, monospace" font-size="11">VÍDEO 5 GB</text>
-
-                <rect x="44" y="112" width="112" height="50" rx="8" fill="#18181c" stroke="#34343b"/>
-                <text x="100" y="141" text-anchor="middle" fill="#f5f5f7" font-family="IBM Plex Mono, monospace" font-size="11">IMAGEM 4K</text>
-
-                <line x1="156" y1="73" x2="206" y2="105" stroke="#32d74b" stroke-opacity="0.7" stroke-width="1.5"/>
-                <line x1="156" y1="137" x2="206" y2="105" stroke="#32d74b" stroke-opacity="0.7" stroke-width="1.5"/>
-
-                <rect x="206" y="74" width="76" height="62" rx="10" fill="#112415" stroke="#32d74b" stroke-opacity="0.7"/>
-                <text x="244" y="102" text-anchor="middle" fill="#32d74b" font-family="IBM Plex Mono, monospace" font-size="10">TEMP</text>
-                <text x="244" y="118" text-anchor="middle" fill="#f5f5f7" font-family="IBM Plex Mono, monospace" font-size="10">1 MB/bl</text>
-
-                <line x1="282" y1="105" x2="324" y2="105" stroke="#32d74b" stroke-opacity="0.7" stroke-width="1.5"/>
-                <path d="M317 99L324 105L317 111" stroke="#32d74b" stroke-opacity="0.7" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round"/>
-
-                <rect x="324" y="48" width="112" height="114" rx="10" fill="#18181c" stroke="#32d74b" stroke-opacity="0.45"/>
-                <text x="380" y="84" text-anchor="middle" fill="#32d74b" font-family="IBM Plex Mono, monospace" font-size="10">SAÍDAS</text>
-                <text x="380" y="106" text-anchor="middle" fill="#f5f5f7" font-family="IBM Plex Mono, monospace" font-size="11">MP4 · MKV · WEBM</text>
-                <text x="380" y="126" text-anchor="middle" fill="#a1a1aa" font-family="IBM Plex Mono, monospace" font-size="11">WEBP · AVIF · PNG</text>
-                <text x="380" y="146" text-anchor="middle" fill="#71717a" font-family="IBM Plex Mono, monospace" font-size="10">MP3 · WAV · FLAC</text>
-              </svg>
-            </a>
-
-            <div class="tool-body">
-              <div class="tool-meta">
-                <span>03. Conversão universal</span>
-                <span aria-hidden="true">·</span>
-                <span>Disco temporário</span>
-                <span aria-hidden="true">·</span>
-                <span>Auto-limpeza</span>
-              </div>
-
-              <div class="tool-title-row">
-                <h2 class="tool-title">Conversor Universal</h2>
-                <span class="tool-route">converter.html</span>
-              </div>
-
-              <p class="tool-desc">
-                Converte vídeos em até 17 formatos (incluindo áudio e animação) e imagens em 12 formatos usando envio em blocos de até 1 MB sem sobrecarregar a memória.
-              </p>
-
-              <ul class="tool-specs">
-                <li>
-                  <span class="spec-label">Vídeo máximo</span>
-                  <span class="spec-value">5 GB · até 3 horas</span>
-                </li>
-                <li>
-                  <span class="spec-label">Imagem máxima</span>
-                  <span class="spec-value">400 MB · até 4K</span>
-                </li>
-                <li>
-                  <span class="spec-label">Envio seguro</span>
-                  <span class="spec-value">Blocos de até 1 MB</span>
-                </li>
-                <li>
-                  <span class="spec-label">Temporários</span>
-                  <span class="spec-value">Expiram automaticamente</span>
-                </li>
-              </ul>
-            </div>
-
-            <div class="tool-footer">
-              <span class="tool-action-note">Sem pesar na memória RAM</span>
-              <a href="converter.html?v=5" class="btn-card-green">Abrir Conversor</a>
-            </div>
-          </article>
-        </div>
+        <!-- EffectCraft -->
+        <button type="button" class="tool-card" data-open-tab="effectcraft">
+          <div class="tool-card-visual">
+            <svg viewBox="0 0 480 210" fill="none" xmlns="http://www.w3.org/2000/svg" aria-hidden="true">
+              <rect width="480" height="210" fill="#0d0d10"/>
+              <rect x="44" y="34" width="392" height="96" rx="10" fill="#18181c" stroke="#34343b"/>
+              <polygon points="212,62 212,102 248,82" fill="#818cf8"/>
+              <rect x="44" y="142" width="120" height="16" rx="4" fill="#818cf8" fill-opacity="0.7"/>
+              <rect x="172" y="142" width="180" height="16" rx="4" fill="#a78bfa" fill-opacity="0.45"/>
+              <rect x="360" y="142" width="76" height="16" rx="4" fill="#32d74b" fill-opacity="0.45"/>
+              <rect x="76" y="164" width="210" height="14" rx="4" fill="#0a84ff" fill-opacity="0.45"/>
+              <line x1="230" y1="136" x2="230" y2="184" stroke="#f5f5f7" stroke-width="2"/>
+            </svg>
+          </div>
+          <div class="tool-meta"><span>07. Motion &amp; VFX</span><span aria-hidden="true">·</span><span>WebGPU / WebGL2</span></div>
+          <h2 class="tool-title">EffectCraft</h2>
+          <p class="tool-desc">Editor completo de motion graphics e efeitos visuais direto no navegador, adaptado para desktop e celular na horizontal.</p>
+          <div class="tool-action-line"><span>Editor completo</span><span>Abrir aba →</span></div>
+        </button>
       </div>
-    </section>
 
-    <section class="section" id="comparativo">
-      <div class="container">
-        <div class="section-header">
-          <h2>Comparativo das páginas</h2>
-          <p>Resumo objetivo dos recursos disponíveis em cada ferramenta para escolher rapidamente o fluxo certo.</p>
-        </div>
-
+      <section class="home-section">
+        <h2>Comparativo rápido</h2>
+        <p>Visão geral dos recursos de cada aba dentro deste mesmo estúdio.</p>
         <div class="table-wrap">
           <table>
             <thead>
               <tr>
-                <th>Característica</th>
-                <th>TimeSlice Pro</th>
-                <th>AST Engine Pro</th>
-                <th>Conversor Universal</th>
+                <th>Aba</th>
+                <th>Entrada</th>
+                <th>Motor</th>
+                <th>Saída principal</th>
               </tr>
             </thead>
             <tbody>
               <tr>
-                <td>Entrada aceita</td>
-                <td>Qualquer vídeo do navegador</td>
-                <td>MP4 e MOV (QuickTime)</td>
-                <td>Vídeos (5 GB / 3 h) e Imagens (400 MB / 4K)</td>
+                <td>TimeSlice</td>
+                <td>Vídeos</td>
+                <td>FFmpeg WASM local</td>
+                <td>MP4 fatiado (2–30 fatias)</td>
               </tr>
               <tr>
-                <td>Processamento</td>
-                <td>FFmpeg WASM local (x264)</td>
-                <td>FFmpeg WASM (Remux V1 ou CRF 14)</td>
-                <td>Streaming em disco temporário (FFmpeg / ImageMagick)</td>
+                <td>Quality</td>
+                <td>Vídeos e imagens</td>
+                <td>Remux, CRF 14 e Upscale 2×</td>
+                <td>MP4 normalizado ou PNG 2×</td>
               </tr>
               <tr>
-                <td>Controles principais</td>
-                <td>Fatias (2–30), delay, direção e fluxo</td>
-                <td>Método V1 e Método V2</td>
-                <td>Formato, resolução, FPS, CRF, qualidade e EXIF</td>
+                <td>Conversor</td>
+                <td>Vídeos (5 GB) e imagens (400 MB)</td>
+                <td>FFmpeg / ImageMagick (blocos 1 MB)</td>
+                <td>17 vídeo/áudio + 12 imagem</td>
               </tr>
               <tr>
-                <td>Saída</td>
-                <td>Reprodução direta em MP4</td>
-                <td>Download automático com faststart</td>
-                <td>17 formatos de vídeo/áudio e 12 de imagem</td>
+                <td>Upscale IA</td>
+                <td>Imagens (IA local) e vídeos (4K)</td>
+                <td>ESRGAN-Slim 2×/4× + Lanczos/CAS</td>
+                <td>PNG/WEBP/JPG · MP4/MKV/WEBM</td>
               </tr>
               <tr>
-                <td>Acesso direto</td>
-                <td><a href="timeslice.html" class="table-link blue">timeslice.html</a></td>
-                <td><a href="quality.html" class="table-link teal">quality.html</a></td>
-                <td><a href="converter.html?v=5" class="table-link green">converter.html</a></td>
+                <td>Áudio</td>
+                <td>Áudios (500 MB) e vídeos</td>
+                <td>FFmpeg + Web Audio API</td>
+                <td>MP3, WAV, FLAC, M4A, OGG, OPUS, AIFF</td>
+              </tr>
+              <tr>
+                <td>Downloader</td>
+                <td>Links (YT, IG, X)</td>
+                <td>yt-dlp + FFmpeg no servidor</td>
+                <td>MP4, MKV, WEBM ou áudio (MP3/M4A/WAV/OPUS)</td>
+              </tr>
+              <tr>
+                <td>EffectCraft</td>
+                <td>Projetos e mídias VFX</td>
+                <td>WASM (WebGPU / WebGL2 / CPU)</td>
+                <td>Motion graphics e efeitos no navegador</td>
               </tr>
             </tbody>
           </table>
         </div>
+      </section>
+    </section>
+
+    <!-- ==================== TAB: TIMESLICE ==================== -->
+    <section class="tab-view" id="view-timeslice" aria-label="TimeSlice Pro">
+      <div class="page-head">
+        <p class="page-kicker">01. Fatiamento temporal · Processamento local no navegador</p>
+        <h1>TimeSlice Pro</h1>
+        <p>Divide o vídeo em faixas verticais ou horizontais com atraso progressivo entre cada fatia. Para melhor estabilidade com SharedArrayBuffer, prefira navegadores baseados em Chromium (Chrome, Edge ou Opera).</p>
+      </div>
+
+      <div class="workspace">
+        <div class="panel">
+          <div class="dropzone" id="ts-dropzone">
+            <input type="file" id="ts-file-input" accept="video/*">
+            <svg class="dropzone-icon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+              <path d="M12 16V4"/><path d="m7 9 5-5 5 5"/><path d="M20 16v3a1 1 0 0 1-1 1H5a1 1 0 0 1-1-1v-3"/>
+            </svg>
+            <div class="dropzone-copy">
+              <p class="dropzone-title" id="ts-drop-title">Clique ou arraste um vídeo</p>
+              <p class="dropzone-sub" id="ts-drop-sub">Processamento 100% local via FFmpeg WebAssembly</p>
+            </div>
+          </div>
+
+          <div class="detected-bar" id="ts-detected-bar">
+            <div class="preview-box" id="ts-preview-box"></div>
+            <div class="detected-info">
+              <p class="detected-kind">Vídeo selecionado</p>
+              <p class="file-name" id="ts-file-name"></p>
+              <p class="file-details" id="ts-file-details"></p>
+            </div>
+            <button type="button" class="btn-link-muted" id="ts-clear-btn">Remover</button>
+          </div>
+
+          <div class="section-block">
+            <h2 class="block-title">Configuração das fatias</h2>
+            <div class="field">
+              <label for="ts-slices">Quantidade de fatias (2 a 30) <span class="field-val" id="ts-slices-val">12</span></label>
+              <input type="range" id="ts-slices" min="2" max="30" value="12">
+            </div>
+            <p class="info-inline warn hidden" id="ts-mobile-warn">Atenção: usar mais de 15 fatias em celulares pode esgotar a memória disponível ou gerar artefatos na imagem.</p>
+
+            <div class="field-grid">
+              <div class="field">
+                <label for="ts-delay">Atraso por fatia (s)</label>
+                <input type="number" id="ts-delay" value="0.05" step="0.01" min="0">
+              </div>
+              <div class="field">
+                <label for="ts-mode">Direção</label>
+                <select id="ts-mode">
+                  <option value="vertical">Vertical</option>
+                  <option value="horizontal">Horizontal</option>
+                </select>
+              </div>
+              <div class="field">
+                <label for="ts-flow">Fluxo do tempo</label>
+                <select id="ts-flow">
+                  <option value="normal">Normal</option>
+                  <option value="inverted">Invertido</option>
+                </select>
+              </div>
+            </div>
+          </div>
+
+          <div class="actions">
+            <button type="button" class="btn-primary" id="ts-render-btn" disabled>Renderizar TimeSlice</button>
+            <a href="#" class="btn-success hidden" id="ts-download-btn" download>Baixar MP4</a>
+          </div>
+
+          <div class="status-panel" id="ts-status-panel">
+            <div class="status-row">
+              <span class="status-title" id="ts-status-title">Pronto</span>
+              <span class="status-pct" id="ts-status-pct">0%</span>
+            </div>
+            <div class="progress-track"><div class="progress-bar" id="ts-progress-bar"></div></div>
+            <p class="status-meta" id="ts-status-meta"></p>
+          </div>
+
+          <div class="alert-box" id="ts-alert" role="alert"></div>
+          <video id="ts-output-video" class="video-output hidden" controls playsinline></video>
+        </div>
+
+        <aside class="panel-side">
+          <h2 class="side-title">Resumo</h2>
+          <ul class="spec-list">
+            <li><span class="spec-k">Fatias</span><span class="spec-v accent" id="ts-spec-slices">12 fatias</span></li>
+            <li><span class="spec-k">Atraso</span><span class="spec-v" id="ts-spec-delay">0.05 s</span></li>
+            <li><span class="spec-k">Direção</span><span class="spec-v" id="ts-spec-mode">Vertical</span></li>
+            <li><span class="spec-k">Fluxo</span><span class="spec-v" id="ts-spec-flow">Normal</span></li>
+            <li><span class="spec-k">Codec</span><span class="spec-v">H.264 baseline</span></li>
+            <li><span class="spec-k">Execução</span><span class="spec-v">100% local</span></li>
+          </ul>
+          <p class="side-note">Nenhum arquivo sai do seu dispositivo nessa aba. A renderização utiliza FFmpeg WebAssembly diretamente na memória do navegador.</p>
+        </aside>
       </div>
     </section>
 
-    <section class="section" id="compatibilidade">
-      <div class="container">
-        <div class="section-header">
-          <h2>Compatibilidade e recomendações</h2>
-          <p>Cuidados práticos para obter estabilidade durante a renderização em WebAssembly.</p>
+    <!-- ==================== TAB: QUALITY ==================== -->
+    <section class="tab-view" id="view-quality" aria-label="AST Engine Pro">
+      <div class="page-head">
+        <p class="page-kicker">02. Otimização de vídeo · Remux, CRF 14 e Upscale 2×</p>
+        <h1>Quality (AST Engine Pro)</h1>
+        <p>Otimize MP4/MOV com limpeza de metadados, faststart e patch binário hdlr (V1/V2) ou aplique Upscale 2× rápido com nitidez Lanczos em vídeos e imagens (V3).</p>
+      </div>
+
+      <div class="workspace">
+        <div class="panel">
+          <div class="dropzone" id="q-dropzone">
+            <input type="file" id="q-file-input">
+            <svg class="dropzone-icon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+              <path d="M12 16V4"/><path d="m7 9 5-5 5 5"/><path d="M20 16v3a1 1 0 0 1-1 1H5a1 1 0 0 1-1-1v-3"/>
+            </svg>
+            <div class="dropzone-copy">
+              <p class="dropzone-title" id="q-drop-title">Clique ou arraste um vídeo ou imagem</p>
+              <p class="dropzone-sub" id="q-drop-sub">MP4/MOV para otimização V1/V2 ou vídeos e imagens para Upscale 2× (V3)</p>
+            </div>
+          </div>
+          <div class="picker-row">
+            <button type="button" class="picker-btn" id="q-pick-video-btn">Escolher vídeo</button>
+            <button type="button" class="picker-btn" id="q-pick-image-btn">Escolher imagem</button>
+            <input type="file" id="q-video-picker" accept="video/*" class="hidden">
+            <input type="file" id="q-image-picker" accept="image/*" class="hidden">
+          </div>
+
+          <div class="detected-bar" id="q-detected-bar">
+            <div class="preview-box" id="q-preview-box"></div>
+            <div class="detected-info">
+              <p class="detected-kind" id="q-detected-kind">Detectado</p>
+              <p class="file-name" id="q-file-name"></p>
+              <p class="file-details" id="q-file-details"></p>
+            </div>
+            <button type="button" class="btn-link-muted" id="q-clear-btn">Remover</button>
+          </div>
+
+          <div class="section-block">
+            <div class="block-head">
+              <h2 class="block-title">Método de processamento</h2>
+              <button type="button" class="btn-link-muted" id="q-open-upscale-btn">Quer Upscale IA 4K? Abrir aba →</button>
+            </div>
+            <div class="method-grid-3">
+              <button type="button" class="option-card-btn active" data-q-mode="V1">
+                <span class="option-card-title">V1 · Remux</span>
+                <span class="option-card-desc">Sem re-encode, faststart e metadados limpos</span>
+              </button>
+              <button type="button" class="option-card-btn" data-q-mode="V2">
+                <span class="option-card-title">V2 · CRF 14</span>
+                <span class="option-card-desc">Re-encode H.264 de alta fidelidade</span>
+              </button>
+              <button type="button" class="option-card-btn" data-q-mode="V3">
+                <span class="option-card-title">V3 · Upscale 2×</span>
+                <span class="option-card-desc">Amplia 2× com nitidez em vídeo e imagem</span>
+              </button>
+            </div>
+          </div>
+
+          <div class="actions">
+            <button type="button" class="btn-primary" id="q-process-btn" disabled>Iniciar otimização</button>
+            <a href="#" class="btn-success hidden" id="q-download-btn" download>Baixar resultado</a>
+          </div>
+
+          <div class="status-panel" id="q-status-panel">
+            <div class="status-row">
+              <span class="status-title" id="q-status-title">Pronto</span>
+              <span class="status-pct" id="q-status-pct">0%</span>
+            </div>
+            <div class="progress-track"><div class="progress-bar" id="q-progress-bar"></div></div>
+            <p class="status-meta" id="q-status-meta"></p>
+          </div>
+
+          <div class="log-box" id="q-log-box" aria-live="polite">
+            <div class="log-entry">&gt; Sistema inicializado. Aceita vídeos e imagens.</div>
+          </div>
+
+          <div class="alert-box" id="q-alert" role="alert"></div>
         </div>
 
-        <div class="notes-grid">
-          <div class="note-item">
-            <h3>Navegadores Chromium</h3>
-            <p>Para melhor desempenho e estabilidade com SharedArrayBuffer e FFmpeg WASM, prefira Chrome, Edge ou Opera atualizados.</p>
+        <aside class="panel-side">
+          <h2 class="side-title">Resumo do Quality</h2>
+          <ul class="spec-list">
+            <li><span class="spec-k">Modo ativo</span><span class="spec-v accent" id="q-spec-mode">V1 · Remux rápido</span></li>
+            <li><span class="spec-k">Entrada</span><span class="spec-v" id="q-spec-kind">—</span></li>
+            <li><span class="spec-k">Saída prevista</span><span class="spec-v" id="q-spec-out">MP4 normalizado</span></li>
+            <li><span class="spec-k">Normalização</span><span class="spec-v">Patch binário hdlr</span></li>
+          </ul>
+          <p class="side-note">Os modos V1 e V2 rodam localmente via FFmpeg WASM. O modo V3 (Upscale 2×) usa o servidor quando disponível, com fallback automático local no navegador.</p>
+        </aside>
+      </div>
+    </section>
+
+    <!-- ==================== TAB: CONVERTER ==================== -->
+    <section class="tab-view" id="view-converter" aria-label="Conversor Universal">
+      <div class="page-head">
+        <p class="page-kicker">03. Conversão universal · Envio em blocos de 1 MB</p>
+        <h1>Conversor Universal</h1>
+        <p>Envie vídeos (até 5 GB e 3 h) ou imagens (até 400 MB e 4K). O conversor detecta o formato automaticamente e libera 17 saídas de vídeo/animação/áudio e 12 de imagem.</p>
+      </div>
+
+      <div class="workspace">
+        <div class="panel">
+          <div class="dropzone" id="cv-dropzone">
+            <input type="file" id="cv-file-input">
+            <svg class="dropzone-icon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+              <path d="M12 16V4"/><path d="m7 9 5-5 5 5"/><path d="M20 16v3a1 1 0 0 1-1 1H5a1 1 0 0 1-1-1v-3"/>
+            </svg>
+            <div class="dropzone-copy">
+              <p class="dropzone-title" id="cv-drop-title">Clique ou arraste um vídeo ou imagem</p>
+              <p class="dropzone-sub" id="cv-drop-sub">Vídeo até 5 GB (3 h) · imagem até 400 MB (4K) · detecção automática</p>
+            </div>
           </div>
-          <div class="note-item">
-            <h3>Uso em dispositivos móveis</h3>
-            <p>No TimeSlice Pro, utilizar mais de 15 fatias em celulares pode esgotar a memória disponível ou gerar artefatos na imagem.</p>
+          <div class="picker-row">
+            <button type="button" class="picker-btn" id="cv-pick-video-btn">Escolher vídeo</button>
+            <button type="button" class="picker-btn" id="cv-pick-image-btn">Escolher imagem</button>
+            <input type="file" id="cv-video-picker" accept="video/*" class="hidden">
+            <input type="file" id="cv-image-picker" accept="image/*" class="hidden">
           </div>
-          <div class="note-item">
-            <h3>Execução 100% local</h3>
-            <p>Os arquivos selecionados são processados apenas na memória do seu navegador, sem envio para servidores externos.</p>
+
+          <div class="detected-bar" id="cv-detected-bar">
+            <div class="preview-box" id="cv-preview-box"></div>
+            <div class="detected-info">
+              <p class="detected-kind" id="cv-detected-kind">Detectado</p>
+              <p class="file-name" id="cv-file-name"></p>
+              <p class="file-details" id="cv-file-details"></p>
+            </div>
+            <button type="button" class="btn-link-muted" id="cv-clear-btn">Remover</button>
           </div>
+
+          <div class="section-block">
+            <div class="block-head">
+              <h2 class="block-title">Formato de saída</h2>
+              <div class="segmented" role="tablist" aria-label="Tipo de saída">
+                <button type="button" class="seg-btn active" id="cv-tab-video">Vídeo</button>
+                <button type="button" class="seg-btn" id="cv-tab-image">Imagem</button>
+              </div>
+            </div>
+            <div class="choice-grid" id="cv-format-grid"></div>
+            <p class="info-inline" id="cv-format-desc"></p>
+          </div>
+
+          <div class="section-block" id="cv-video-options">
+            <h2 class="block-title">Ajustes de vídeo</h2>
+            <div class="field-grid">
+              <div class="field">
+                <label for="cv-video-res">Resolução</label>
+                <select id="cv-video-res">
+                  <option value="original">Original</option>
+                  <option value="2160p">4K (2160p)</option>
+                  <option value="1440p">1440p</option>
+                  <option value="1080p">1080p</option>
+                  <option value="720p">720p</option>
+                  <option value="480p">480p</option>
+                </select>
+              </div>
+              <div class="field">
+                <label for="cv-video-fps">FPS</label>
+                <select id="cv-video-fps">
+                  <option value="original">Original</option>
+                  <option value="60">60 fps</option>
+                  <option value="30">30 fps</option>
+                  <option value="24">24 fps</option>
+                  <option value="15">15 fps</option>
+                  <option value="12">12 fps</option>
+                </select>
+              </div>
+              <div class="field">
+                <label for="cv-video-crf">Qualidade (CRF) <span class="field-val" id="cv-video-crf-val">23</span></label>
+                <input type="range" id="cv-video-crf" min="14" max="35" value="23">
+              </div>
+              <div class="field">
+                <label for="cv-video-speed">Prioridade</label>
+                <select id="cv-video-speed">
+                  <option value="fast">Rápida (menor CPU)</option>
+                  <option value="balanced">Equilibrada</option>
+                  <option value="high">Alta qualidade</option>
+                </select>
+              </div>
+              <div class="field">
+                <label for="cv-video-audio-br">Bitrate do áudio</label>
+                <select id="cv-video-audio-br">
+                  <option value="128k">128 kbps</option>
+                  <option value="192k" selected>192 kbps</option>
+                  <option value="256k">256 kbps</option>
+                  <option value="320k">320 kbps</option>
+                </select>
+              </div>
+              <div class="field hidden" id="cv-video-codec-field">
+                <label for="cv-video-codec">Codec MKV</label>
+                <select id="cv-video-codec">
+                  <option value="h264">H.264</option>
+                  <option value="h265">H.265 / HEVC</option>
+                </select>
+              </div>
+            </div>
+            <label class="checkbox-row">
+              <input type="checkbox" id="cv-video-mute">
+              <span>Remover faixa de áudio do vídeo</span>
+            </label>
+            <p class="info-inline hidden" id="cv-video-note"></p>
+          </div>
+
+          <div class="section-block hidden" id="cv-image-options">
+            <h2 class="block-title">Ajustes de imagem</h2>
+            <div class="field-grid">
+              <div class="field">
+                <label for="cv-img-resize">Resolução máxima</label>
+                <select id="cv-img-resize">
+                  <option value="original">Original (até 4K)</option>
+                  <option value="4k">4K (3840×2160)</option>
+                  <option value="1440p">1440p (2560×1440)</option>
+                  <option value="1080p">1080p (1920×1080)</option>
+                  <option value="720p">720p (1280×720)</option>
+                </select>
+              </div>
+              <div class="field">
+                <label for="cv-img-quality">Qualidade <span class="field-val" id="cv-img-quality-val">88%</span></label>
+                <input type="range" id="cv-img-quality" min="10" max="100" value="88">
+              </div>
+            </div>
+            <div class="checkbox-stack">
+              <label class="checkbox-row">
+                <input type="checkbox" id="cv-img-autofit" checked>
+                <span>Ajustar proporcionalmente se passar de 4K</span>
+              </label>
+              <label class="checkbox-row">
+                <input type="checkbox" id="cv-img-strip-meta" checked>
+                <span>Remover metadados EXIF</span>
+              </label>
+            </div>
+            <p class="info-inline warn hidden" id="cv-img-note"></p>
+          </div>
+
+          <div class="actions">
+            <button type="button" class="btn-primary" id="cv-start-btn" disabled>Selecione um arquivo</button>
+            <button type="button" class="btn-danger hidden" id="cv-cancel-btn">Cancelar</button>
+            <a href="#" class="btn-success hidden" id="cv-download-btn" download>Baixar arquivo</a>
+          </div>
+
+          <div class="status-panel" id="cv-status-panel">
+            <div class="status-row">
+              <span class="status-title" id="cv-status-title">Preparando...</span>
+              <span class="status-pct" id="cv-status-pct">0%</span>
+            </div>
+            <div class="progress-track"><div class="progress-bar" id="cv-progress-bar"></div></div>
+            <p class="status-meta" id="cv-status-meta"></p>
+          </div>
+
+          <div class="alert-box" id="cv-alert" role="alert"></div>
+        </div>
+
+        <aside class="panel-side">
+          <h2 class="side-title">Limites e proteção</h2>
+          <ul class="spec-list">
+            <li><span class="spec-k">Vídeo máximo</span><span class="spec-v">5 GB · 3 h</span></li>
+            <li><span class="spec-k">Imagem máxima</span><span class="spec-v">400 MB · 4K</span></li>
+            <li><span class="spec-k">Bloco de envio</span><span class="spec-v">1 MB / parte</span></li>
+            <li><span class="spec-k">Motor ativo</span><span class="spec-v" id="cv-engine-info">—</span></li>
+            <li><span class="spec-k">Fila ativa</span><span class="spec-v" id="cv-queue-info">0 ativa(s)</span></li>
+            <li><span class="spec-k">Disco livre</span><span class="spec-v" id="cv-disk-info">—</span></li>
+          </ul>
+          <p class="side-note">Arquivos temporários são gravados em disco seguro sem estourar a RAM e apagados automaticamente após o download ou expiração.</p>
+        </aside>
+      </div>
+    </section>
+
+    <!-- ==================== TAB: UPSCALE + AI (IMAGES) ==================== -->
+    <section class="tab-view" id="view-upscale" aria-label="Upscale Pro e IA Local para Imagens">
+      <div class="page-head">
+        <p class="page-kicker">04. Super-resolução IA local (imagens) e restauração 4K (vídeos)</p>
+        <h1>Upscale Pro + IA</h1>
+        <p>Para imagens, ative a rede neural real <strong>ESRGAN-Slim (2× ou 4×)</strong> rodando direto no seu navegador sem pesar no servidor. Para vídeos e imagens pesadas, use a restauração clássica no servidor (Lanczos/Spline36, CAS, Denoise 3D e Deblock) com fila 1 por vez.</p>
+      </div>
+
+      <div class="workspace">
+        <div class="panel">
+          <div class="dropzone" id="up-dropzone">
+            <input type="file" id="up-file-input">
+            <svg class="dropzone-icon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+              <path d="M15 3h6v6"/><path d="M9 21H3v-6"/><path d="m21 3-7 7"/><path d="m3 21 7-7"/>
+            </svg>
+            <div class="dropzone-copy">
+              <p class="dropzone-title" id="up-drop-title">Clique ou arraste um vídeo ou imagem</p>
+              <p class="dropzone-sub" id="up-drop-sub">Imagens ganham IA Local (ESRGAN-Slim) · vídeos usam restauração até 4K</p>
+            </div>
+          </div>
+          <div class="picker-row">
+            <button type="button" class="picker-btn" id="up-pick-video-btn">Escolher vídeo</button>
+            <button type="button" class="picker-btn" id="up-pick-image-btn">Escolher imagem</button>
+            <input type="file" id="up-video-input" accept="video/*" class="hidden">
+            <input type="file" id="up-image-input" accept="image/*" class="hidden">
+          </div>
+
+          <div class="detected-bar" id="up-detected-bar">
+            <div class="preview-box" id="up-preview-box"></div>
+            <div class="detected-info">
+              <p class="detected-kind" id="up-detected-kind">Detectado</p>
+              <p class="file-name" id="up-file-name"></p>
+              <p class="file-details" id="up-file-details"></p>
+            </div>
+            <button type="button" class="btn-link-muted" id="up-clear-btn">Remover</button>
+          </div>
+
+          <!-- Image Engine Switch (AI Local vs Classic Server) -->
+          <div class="section-block hidden" id="up-engine-section">
+            <h2 class="block-title">Motor de Upscale para Imagem</h2>
+            <div class="engine-grid">
+              <button type="button" class="option-card-btn active" data-up-engine="ai">
+                <span class="option-card-title">IA Local · Rede Neural</span>
+                <span class="option-card-desc">ESRGAN-Slim 2× / 4× no navegador · zero carga no servidor</span>
+              </button>
+              <button type="button" class="option-card-btn" data-up-engine="classic">
+                <span class="option-card-title">Clássico · Servidor</span>
+                <span class="option-card-desc">ImageMagick Lanczos/Spline36 + nitidez até 4K</span>
+              </button>
+            </div>
+            <p class="info-inline ai-note hidden" id="up-ai-notice">A IA neural roda 100% no seu navegador com TensorFlow.js (modelo local de ~900 KB, carregado só na primeira vez). O comparador abaixo mostra o resultado real gerado pela rede neural.</p>
+            <label class="checkbox-row hidden" id="up-ai-preresize-wrap">
+              <input type="checkbox" id="up-ai-preresize" checked>
+              <span>Limitar entrada em até 1024 px antes da IA (evita travamentos no celular)</span>
+            </label>
+          </div>
+
+          <!-- Interactive Before / After Slider -->
+          <div class="compare-section" id="up-compare-section">
+            <div class="compare-head">
+              <p class="compare-title">Comparação Antes / Depois</p>
+              <span class="compare-hint" id="up-compare-hint">Arraste a barra para comparar nitidez e cor</span>
+            </div>
+            <div class="compare-stage" id="up-compare-stage">
+              <div class="compare-layer"><canvas id="up-canvas-before"></canvas></div>
+              <div class="compare-after-wrap" id="up-compare-after-wrap"><canvas id="up-canvas-after"></canvas></div>
+              <div class="compare-divider" id="up-compare-divider"></div>
+              <div class="compare-handle" id="up-compare-handle" aria-hidden="true">⇆</div>
+              <span class="compare-tag left">Original</span>
+              <span class="compare-tag right" id="up-compare-right-tag">Upscale</span>
+              <div class="compare-fallback hidden" id="up-compare-fallback">Prévia indisponível neste navegador.</div>
+            </div>
+          </div>
+
+          <!-- Classic Presets -->
+          <div class="section-block" id="up-preset-section">
+            <div class="block-head">
+              <h2 class="block-title">Perfil de restauração</h2>
+              <span class="block-sub" id="up-active-preset-label">Equilibrado</span>
+            </div>
+            <div class="preset-grid" id="up-preset-grid">
+              <button type="button" class="option-card-btn active" data-preset="balanced">
+                <span class="option-card-title">Equilibrado</span><span class="option-card-desc">Uso geral limpo</span>
+              </button>
+              <button type="button" class="option-card-btn" data-preset="sharp">
+                <span class="option-card-title">Máxima Nitidez</span><span class="option-card-desc">Filmes e detalhes</span>
+              </button>
+              <button type="button" class="option-card-btn" data-preset="anime">
+                <span class="option-card-title">Anime / 2D</span><span class="option-card-desc">Traços e cores lisas</span>
+              </button>
+              <button type="button" class="option-card-btn" data-preset="denoise">
+                <span class="option-card-title">Recuperar</span><span class="option-card-desc">WhatsApp / escuro</span>
+              </button>
+              <button type="button" class="option-card-btn" data-preset="custom">
+                <span class="option-card-title">Manual</span><span class="option-card-desc">Ajuste fino livre</span>
+              </button>
+            </div>
+          </div>
+
+          <div class="section-block">
+            <div class="block-head">
+              <h2 class="block-title">Escala de destino</h2>
+              <span class="block-sub" id="up-resolution-preview">Máx. 3840×2160 (4K)</span>
+            </div>
+            <div class="choice-grid" id="up-scale-grid"></div>
+            <div class="block-head">
+              <h2 class="block-title">Formato de saída</h2>
+            </div>
+            <div class="choice-grid" id="up-format-grid"></div>
+          </div>
+
+          <div class="section-block" id="up-fine-section">
+            <h2 class="block-title">Ajustes</h2>
+            <div class="field-grid">
+              <div class="field">
+                <label for="up-sharpness-range">Nitidez (CAS) <span class="field-val" id="up-sharpness-val">48%</span></label>
+                <input type="range" id="up-sharpness-range" min="0" max="100" step="2" value="48">
+              </div>
+              <div class="field">
+                <label for="up-denoise-range">Redução de ruído <span class="field-val" id="up-denoise-val">22%</span></label>
+                <input type="range" id="up-denoise-range" min="0" max="100" step="2" value="22">
+              </div>
+              <div class="field">
+                <label for="up-scaler-select">Algoritmo de escala</label>
+                <select id="up-scaler-select">
+                  <option value="spline36">Spline36 (mais suave)</option>
+                  <option value="lanczos">Lanczos (máxima definição)</option>
+                </select>
+              </div>
+              <div class="field" id="up-video-crf-field">
+                <label for="up-crf-range">Fidelidade (CRF) <span class="field-val" id="up-crf-val">17</span></label>
+                <input type="range" id="up-crf-range" min="14" max="24" step="1" value="17">
+              </div>
+              <div class="field hidden" id="up-image-quality-field">
+                <label for="up-img-quality-range">Qualidade da saída <span class="field-val" id="up-img-quality-val">94%</span></label>
+                <input type="range" id="up-img-quality-range" min="50" max="100" step="1" value="94">
+              </div>
+              <div class="field" id="up-video-speed-field">
+                <label for="up-speed-select">Esforço</label>
+                <select id="up-speed-select">
+                  <option value="fast">Rápido</option>
+                  <option value="balanced" selected>Equilibrado</option>
+                  <option value="high">Máxima qualidade</option>
+                </select>
+              </div>
+              <div class="field" id="up-video-fps-field">
+                <label for="up-fps-select">FPS</label>
+                <select id="up-fps-select">
+                  <option value="original" selected>Original</option>
+                  <option value="30">30 fps</option>
+                  <option value="60">60 fps</option>
+                </select>
+              </div>
+            </div>
+
+            <div class="checkbox-grid">
+              <label class="checkbox-row" id="up-opt-deblock-wrap"><input type="checkbox" id="up-opt-deblock" checked><span>Remover blocos (deblock)</span></label>
+              <label class="checkbox-row" id="up-opt-deband-wrap"><input type="checkbox" id="up-opt-deband"><span>Suavizar faixas de cor (deband)</span></label>
+              <label class="checkbox-row" id="up-opt-deinterlace-wrap"><input type="checkbox" id="up-opt-deinterlace"><span>Desentrelaçar (vídeo antigo)</span></label>
+              <label class="checkbox-row"><input type="checkbox" id="up-opt-color"><span>Realce leve de cor e contraste</span></label>
+            </div>
+            <p class="info-inline hidden" id="up-mode-notice"></p>
+          </div>
+
+          <div class="priority-box" id="up-priority-box">
+            <div class="priority-head">
+              <label class="priority-label" for="up-priority-key-input">Palavra secreta (pular para a vez)</label>
+              <span class="priority-status" id="up-priority-status-tag">Fila normal · 1 por vez</span>
+            </div>
+            <div class="priority-row">
+              <input type="password" class="priority-input" id="up-priority-key-input" autocomplete="off" placeholder="Opcional — só para prioridade na fila do servidor">
+              <button type="button" class="btn-mini" id="up-toggle-key-btn">Mostrar</button>
+              <button type="button" class="btn-mini accent hidden" id="up-jump-queue-btn">Pular para a vez</button>
+            </div>
+            <p class="priority-hint">O servidor processa apenas 1 upscale por vez para evitar sobrecarga. Quem informar a palavra secreta assume a vez imediatamente (o trabalho normal fica salvo e retoma automaticamente depois).</p>
+          </div>
+
+          <div class="actions">
+            <button type="button" class="btn-primary" id="up-start-btn" disabled>Aplicar Upscale</button>
+            <button type="button" class="btn-secondary" id="up-sample-btn" disabled>Testar amostra (5s)</button>
+            <button type="button" class="btn-danger hidden" id="up-cancel-btn">Cancelar</button>
+            <button type="button" class="btn-success hidden" id="up-download-btn">Baixar resultado</button>
+          </div>
+
+          <div class="status-panel" id="up-status-panel">
+            <div class="status-row">
+              <span class="status-title" id="up-status-title">Preparando...</span>
+              <span class="status-pct" id="up-status-pct">0%</span>
+            </div>
+            <div class="progress-track"><div class="progress-bar" id="up-progress-bar"></div></div>
+            <p class="status-meta" id="up-status-meta"></p>
+          </div>
+
+          <div class="alert-box" id="up-alert" role="alert"></div>
+        </div>
+
+        <aside class="panel-side">
+          <h2 class="side-title">Resumo do Upscale</h2>
+          <ul class="spec-list">
+            <li><span class="spec-k">Entrada</span><span class="spec-v" id="up-spec-in">—</span></li>
+            <li><span class="spec-k">Saída prevista</span><span class="spec-v accent" id="up-spec-out">—</span></li>
+            <li><span class="spec-k">Motor</span><span class="spec-v" id="up-spec-engine">FFmpeg (Servidor)</span></li>
+            <li><span class="spec-k">Perfil</span><span class="spec-v" id="up-spec-preset">Equilibrado</span></li>
+            <li><span class="spec-k">Upscale ativo</span><span class="spec-v" id="up-spec-queue-active">0 / 1</span></li>
+            <li><span class="spec-k">Na fila</span><span class="spec-v" id="up-spec-queue-wait">0</span></li>
+          </ul>
+          <p class="side-note">A IA neural (ESRGAN-Slim 2× e 4×) está disponível apenas para imagens e roda direto no navegador, sem consumir o servidor.</p>
+          <p class="side-note">Vídeos continuam usando restauração clássica no servidor (máx. 1 por vez) com opção de amostra rápida de 5 segundos.</p>
+        </aside>
+      </div>
+    </section>
+
+    <!-- ==================== TAB: AUDIO STUDIO ==================== -->
+    <section class="tab-view" id="view-audio" aria-label="Conversor de Áudio e Visualizador de Onda Sonora">
+      <div class="page-head">
+        <p class="page-kicker">05. Áudio · Visualizador interativo de onda, espectro e conversão</p>
+        <h1>Estúdio de Áudio</h1>
+        <p>Visualize a onda sonora em tempo real, acompanhe espectro FFT ou osciloscópio, corte trechos diretamente pela reprodução e converta áudios ou extraia trilhas de vídeo em MP3, WAV, FLAC, M4A, OGG, OPUS ou AIFF.</p>
+      </div>
+
+      <div class="workspace">
+        <div class="panel">
+          <div class="dropzone" id="au-dropzone">
+            <input type="file" id="au-file-input">
+            <svg class="dropzone-icon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+              <path d="M9 18V5l12-2v13"/><circle cx="6" cy="18" r="3"/><circle cx="18" cy="16" r="3"/>
+            </svg>
+            <div class="dropzone-copy">
+              <p class="dropzone-title" id="au-drop-title">Clique ou arraste um áudio ou vídeo</p>
+              <p class="dropzone-sub" id="au-drop-sub">MP3, WAV, FLAC, OGG, M4A, OPUS, AIFF ou vídeo para extrair áudio (até 500 MB / 3 h)</p>
+            </div>
+          </div>
+          <div class="picker-row">
+            <button type="button" class="picker-btn" id="au-pick-audio-btn">Escolher áudio</button>
+            <button type="button" class="picker-btn" id="au-pick-video-btn">Extrair de vídeo</button>
+            <input type="file" id="au-audio-picker" accept="audio/*" class="hidden">
+            <input type="file" id="au-video-picker" accept="video/*" class="hidden">
+          </div>
+
+          <div class="detected-bar" id="au-detected-bar">
+            <div class="detected-info">
+              <p class="detected-kind" id="au-detected-kind">Áudio detectado</p>
+              <p class="file-name" id="au-file-name"></p>
+              <p class="file-details" id="au-file-details"></p>
+            </div>
+            <button type="button" class="btn-link-muted" id="au-clear-btn">Remover</button>
+          </div>
+
+          <!-- Interactive Waveform Visualizer Card -->
+          <div class="wave-card">
+            <div class="wave-top">
+              <div class="segmented" role="tablist" aria-label="Modo de visualização">
+                <button type="button" class="seg-btn active" data-au-viz="wave">Onda</button>
+                <button type="button" class="seg-btn" data-au-viz="spectrum">Espectro</button>
+                <button type="button" class="seg-btn" data-au-viz="scope">Osciloscópio</button>
+              </div>
+              <div class="segmented hidden" id="au-source-toggle" role="tablist" aria-label="Comparar áudio">
+                <button type="button" class="seg-btn active" id="au-src-orig">Original</button>
+                <button type="button" class="seg-btn" id="au-src-conv">Convertido</button>
+              </div>
+            </div>
+
+            <div class="wave-canvas-wrap" id="au-wave-wrap">
+              <canvas id="au-wave-canvas"></canvas>
+              <span class="wave-hover-time hidden" id="au-hover-time">00:00.0</span>
+              <div class="wave-empty" id="au-wave-empty">Carregue um áudio ou vídeo para ver a onda sonora interativa</div>
+            </div>
+
+            <div class="transport-bar">
+              <button type="button" class="transport-btn play" id="au-play-btn" disabled>Reproduzir</button>
+              <button type="button" class="transport-btn" id="au-back5-btn" disabled>−5s</button>
+              <button type="button" class="transport-btn" id="au-fwd5-btn" disabled>+5s</button>
+              <button type="button" class="transport-btn" id="au-loop-btn">Loop</button>
+              <select id="au-speed-select" class="transport-btn" aria-label="Velocidade de reprodução">
+                <option value="0.5">0.5×</option>
+                <option value="0.75">0.75×</option>
+                <option value="1" selected>1×</option>
+                <option value="1.25">1.25×</option>
+                <option value="1.5">1.5×</option>
+                <option value="2">2×</option>
+              </select>
+              <span class="transport-time" id="au-time-display">00:00.0 / 00:00</span>
+              <div class="transport-vol">
+                <button type="button" class="transport-btn" id="au-mute-btn">Som</button>
+                <input type="range" id="au-vol-range" min="0" max="1" step="0.02" value="1" aria-label="Volume">
+              </div>
+            </div>
+
+            <div class="trim-row">
+              <div class="field">
+                <label for="au-trim-start">Corte início (s)</label>
+                <input type="number" id="au-trim-start" min="0" step="0.1" value="0">
+              </div>
+              <div class="field">
+                <label for="au-trim-end">Corte fim (s)</label>
+                <input type="number" id="au-trim-end" min="0" step="0.1" value="0">
+              </div>
+              <div style="display:flex; gap:8px; flex-wrap:wrap;">
+                <button type="button" class="btn-mini" id="au-mark-start-btn">Marcar início</button>
+                <button type="button" class="btn-mini" id="au-mark-end-btn">Marcar fim</button>
+                <button type="button" class="btn-mini" id="au-reset-trim-btn">Limpar</button>
+              </div>
+            </div>
+            <label class="checkbox-row">
+              <input type="checkbox" id="au-trim-enable">
+              <span>Aplicar corte (início e fim) ao converter</span>
+            </label>
+          </div>
+
+          <div class="section-block">
+            <h2 class="block-title">Formato de saída</h2>
+            <div class="choice-grid" id="au-format-grid"></div>
+            <p class="info-inline" id="au-format-desc"></p>
+          </div>
+
+          <div class="section-block">
+            <h2 class="block-title">Ajustes de conversão de áudio</h2>
+            <div class="field-grid">
+              <div class="field" id="au-bitrate-field">
+                <label for="au-bitrate">Bitrate</label>
+                <select id="au-bitrate">
+                  <option value="96k">96 kbps (leve)</option>
+                  <option value="128k">128 kbps</option>
+                  <option value="192k" selected>192 kbps (recomendado)</option>
+                  <option value="256k">256 kbps</option>
+                  <option value="320k">320 kbps (máximo)</option>
+                </select>
+              </div>
+              <div class="field">
+                <label for="au-samplerate">Taxa de amostragem</label>
+                <select id="au-samplerate">
+                  <option value="original" selected>Manter original</option>
+                  <option value="48000">48.000 Hz (vídeo)</option>
+                  <option value="44100">44.100 Hz (CD)</option>
+                  <option value="22050">22.050 Hz (leve)</option>
+                  <option value="16000">16.000 Hz (voz)</option>
+                </select>
+              </div>
+              <div class="field">
+                <label for="au-channels">Canais</label>
+                <select id="au-channels">
+                  <option value="original" selected>Manter original</option>
+                  <option value="2">Estéreo (2 canais)</option>
+                  <option value="1">Mono (1 canal)</option>
+                </select>
+              </div>
+              <div class="field">
+                <label for="au-fadein">Fade In (s)</label>
+                <input type="number" id="au-fadein" min="0" max="10" step="0.5" value="0">
+              </div>
+              <div class="field">
+                <label for="au-fadeout">Fade Out (s)</label>
+                <input type="number" id="au-fadeout" min="0" max="10" step="0.5" value="0">
+              </div>
+            </div>
+            <label class="checkbox-row">
+              <input type="checkbox" id="au-normalize">
+              <span>Normalizar volume automaticamente (padrão −16 LUFS)</span>
+            </label>
+          </div>
+
+          <div class="actions">
+            <button type="button" class="btn-primary" id="au-start-btn" disabled>Selecione um áudio ou vídeo</button>
+            <button type="button" class="btn-secondary hidden" id="au-listen-conv-btn">Ouvir convertido na onda</button>
+            <button type="button" class="btn-danger hidden" id="au-cancel-btn">Cancelar</button>
+            <a href="#" class="btn-success hidden" id="au-download-btn" download>Baixar áudio</a>
+          </div>
+
+          <div class="status-panel" id="au-status-panel">
+            <div class="status-row">
+              <span class="status-title" id="au-status-title">Preparando...</span>
+              <span class="status-pct" id="au-status-pct">0%</span>
+            </div>
+            <div class="progress-track"><div class="progress-bar" id="au-progress-bar"></div></div>
+            <p class="status-meta" id="au-status-meta"></p>
+          </div>
+
+          <div class="alert-box" id="au-alert" role="alert"></div>
+        </div>
+
+        <aside class="panel-side">
+          <h2 class="side-title">Detalhes da faixa</h2>
+          <ul class="spec-list">
+            <li><span class="spec-k">Formato</span><span class="spec-v" id="au-spec-format">—</span></li>
+            <li><span class="spec-k">Duração</span><span class="spec-v" id="au-spec-duration">—</span></li>
+            <li><span class="spec-k">Amostragem</span><span class="spec-v" id="au-spec-rate">—</span></li>
+            <li><span class="spec-k">Canais</span><span class="spec-v" id="au-spec-channels">—</span></li>
+            <li><span class="spec-k">Saída</span><span class="spec-v accent" id="au-spec-output">MP3 · 192k</span></li>
+            <li><span class="spec-k">Limite</span><span class="spec-v">500 MB · 3 h</span></li>
+          </ul>
+          <p class="side-note">Clique ou arraste sobre a onda sonora para pular para qualquer ponto. Durante a reprodução, alterne entre <strong>Onda</strong>, <strong>Espectro</strong> e <strong>Osciloscópio</strong>.</p>
+          <p class="side-note">Após converter, use <strong>Ouvir convertido na onda</strong> ou os botões Original / Convertido para comparar os resultados.</p>
+        </aside>
+      </div>
+    </section>
+
+    <!-- ==================== TAB: DOWNLOADER ==================== -->
+    <section class="tab-view" id="view-downloader" aria-label="Video Downloader">
+      <div class="page-head">
+        <p class="page-kicker">06. Download de vídeos · YouTube, Instagram e Twitter / X</p>
+        <h1>Video Downloader</h1>
+        <p>Cole um link público do YouTube, Instagram ou Twitter / X para analisar as qualidades disponíveis e baixar em vídeo ou somente áudio.</p>
+      </div>
+
+      <div class="workspace">
+        <div class="panel">
+          <div class="block-head" style="margin-bottom: 10px;">
+            <h2 class="block-title">Link do vídeo ou publicação</h2>
+            <span class="block-sub" id="dl-detected-label">Aguardando URL</span>
+          </div>
+
+          <div class="dl-url-row">
+            <input
+              type="url"
+              id="dl-url-input"
+              class="dl-url-input"
+              placeholder="https://youtube.com/watch?v=... · instagram.com/reel/... · x.com/..."
+              autocomplete="off"
+              spellcheck="false"
+              inputmode="url"
+            >
+            <button type="button" class="btn-secondary" id="dl-paste-btn">Colar</button>
+            <button type="button" class="btn-primary" id="dl-probe-btn">Analisar link</button>
+          </div>
+
+          <div class="dl-platforms" aria-label="Plataformas suportadas">
+            <span class="dl-platform-item" data-platform="youtube"><span class="dl-platform-dot"></span>YouTube</span>
+            <span class="dl-platform-item" data-platform="instagram"><span class="dl-platform-dot"></span>Instagram</span>
+            <span class="dl-platform-item" data-platform="twitter"><span class="dl-platform-dot"></span>Twitter / X</span>
+          </div>
+
+          <div class="dl-preview-card" id="dl-preview-card">
+            <div class="dl-thumb-wrap" id="dl-thumb-wrap">
+              <span id="dl-thumb-placeholder">SEM CAPA</span>
+              <img id="dl-thumb-img" class="hidden" alt="Miniatura do vídeo">
+            </div>
+            <div class="dl-preview-meta">
+              <p class="dl-preview-platform" id="dl-preview-platform">—</p>
+              <h3 class="dl-preview-title" id="dl-preview-title">—</h3>
+              <p class="dl-preview-sub" id="dl-preview-sub">—</p>
+              <div class="dl-preview-actions">
+                <button type="button" class="btn-link-muted" id="dl-clear-btn" style="padding-left:0;">Trocar link</button>
+              </div>
+            </div>
+          </div>
+
+          <div class="section-block">
+            <div class="block-head">
+              <h2 class="block-title">Modo de saída</h2>
+              <span class="block-sub" id="dl-mode-summary">Vídeo com áudio</span>
+            </div>
+            <div class="segmented" role="group" aria-label="Modo de download">
+              <button type="button" class="seg-btn active" id="dl-mode-video" data-mode="video">Vídeo</button>
+              <button type="button" class="seg-btn" id="dl-mode-audio" data-mode="audio">Somente áudio</button>
+            </div>
+          </div>
+
+          <div class="section-block" id="dl-video-options">
+            <div class="block-head">
+              <h2 class="block-title">Qualidade do vídeo</h2>
+              <span class="block-sub" id="dl-quality-hint">Melhor disponível</span>
+            </div>
+            <div class="choice-grid" id="dl-quality-grid"></div>
+
+            <div class="field-grid">
+              <div class="field">
+                <label for="dl-container-select">Formato de saída</label>
+                <select id="dl-container-select">
+                  <option value="mp4" selected>MP4 (mais compatível)</option>
+                  <option value="mkv">MKV (preserva streams)</option>
+                  <option value="webm">WEBM (web)</option>
+                </select>
+              </div>
+            </div>
+          </div>
+
+          <div class="section-block hidden" id="dl-audio-options">
+            <div class="block-head">
+              <h2 class="block-title">Formato do áudio</h2>
+              <span class="block-sub">Extração automática</span>
+            </div>
+            <div class="choice-grid" id="dl-audio-format-grid"></div>
+
+            <div class="field-grid" id="dl-audio-bitrate-wrap">
+              <div class="field">
+                <label for="dl-audio-bitrate">Taxa de bits (kbps)</label>
+                <select id="dl-audio-bitrate">
+                  <option value="320">320 kbps (alta)</option>
+                  <option value="256">256 kbps</option>
+                  <option value="192" selected>192 kbps (recomendada)</option>
+                  <option value="128">128 kbps</option>
+                  <option value="96">96 kbps (leve)</option>
+                </select>
+              </div>
+            </div>
+          </div>
+
+          <p class="info-inline hidden" id="dl-multi-note" style="margin-top: 16px;">Esta publicação contém mais de uma mídia; o primeiro vídeo disponível será baixado.</p>
+          <p class="info-inline warn hidden" id="dl-live-note" style="margin-top: 16px;">Transmissões ao vivo não são suportadas neste modo. Aguarde o término da live para baixar.</p>
+
+          <div class="actions">
+            <button type="button" class="btn-primary" id="dl-start-btn" disabled>Cole um link para baixar</button>
+            <button type="button" class="btn-danger hidden" id="dl-cancel-btn">Cancelar</button>
+            <a href="#" class="btn-success hidden" id="dl-download-btn" download>Baixar arquivo</a>
+          </div>
+
+          <div class="status-panel" id="dl-status-panel">
+            <div class="status-row">
+              <span class="status-title" id="dl-status-title">Preparando...</span>
+              <span class="status-pct" id="dl-status-pct">0%</span>
+            </div>
+            <div class="progress-track"><div class="progress-bar" id="dl-progress-bar"></div></div>
+            <p class="status-meta" id="dl-status-meta"></p>
+          </div>
+
+          <div class="alert-box" id="dl-alert" role="alert"></div>
+        </div>
+
+        <aside class="panel-side">
+          <h2 class="side-title">Resumo do download</h2>
+          <ul class="spec-list">
+            <li><span class="spec-k">Plataforma</span><span class="spec-v" id="dl-spec-platform">—</span></li>
+            <li><span class="spec-k">Duração</span><span class="spec-v" id="dl-spec-duration">—</span></li>
+            <li><span class="spec-k">Saída</span><span class="spec-v accent" id="dl-spec-output">MP4 · Máxima</span></li>
+            <li><span class="spec-k">Limite</span><span class="spec-v">1,5 GB · 3 h</span></li>
+            <li><span class="spec-k">Simultâneos</span><span class="spec-v">2 downloads</span></li>
+          </ul>
+          <p class="side-note">Os arquivos são baixados em pasta temporária isolada no servidor e removidos automaticamente após o envio.</p>
+          <p class="side-note" id="dl-engine-note">Links privados, restritos ou bloqueados por verificação anti-robô na nuvem podem exigir cookies configurados no servidor ou execução local.</p>
+        </aside>
+      </div>
+    </section>
+
+    <!-- ==================== TAB: EFFECTCRAFT ==================== -->
+    <section class="tab-view" id="view-effectcraft" aria-label="EffectCraft">
+      <div class="page-head">
+        <p class="page-kicker">07. Motion graphics &amp; efeitos visuais · Execução local no navegador</p>
+        <h1>EffectCraft</h1>
+        <p>Compositor e editor de efeitos visuais v0.27.0 integrado ao estúdio. No celular, gire a tela na horizontal ou toque em <strong>Tela cheia</strong> para aproveitar toda a linha do tempo.</p>
+      </div>
+
+      <div class="ec-shell" id="ec-shell">
+        <p class="ec-rotate-hint">Para uma experiência melhor no celular, gire a tela na horizontal (modo paisagem) ou toque em <strong>Tela cheia</strong>.</p>
+
+        <div class="ec-toolbar" aria-label="Controles do EffectCraft">
+          <div class="ec-toolbar-group">
+            <div class="segmented" role="group" aria-label="Motor gráfico">
+              <button type="button" class="seg-btn active" data-ec-mode="auto">Automático</button>
+              <button type="button" class="seg-btn" data-ec-mode="webgl">WebGL2</button>
+              <button type="button" class="seg-btn" data-ec-mode="cpu">CPU</button>
+            </div>
+          </div>
+          <div class="ec-toolbar-group">
+            <button type="button" class="ec-tool-btn" id="ec-reload-btn">Recarregar</button>
+            <a href="/effectcraft/" target="_blank" rel="noopener noreferrer" class="ec-tool-btn" id="ec-open-link">Nova aba</a>
+            <button type="button" class="ec-tool-btn primary" id="ec-fullscreen-btn">Tela cheia</button>
+          </div>
+        </div>
+
+        <div class="ec-frame-wrap">
+          <iframe
+            id="ec-frame"
+            class="ec-frame"
+            title="EffectCraft — Editor de Motion Graphics e VFX"
+            allow="fullscreen; clipboard-read; clipboard-write"
+            allowfullscreen
+            sandbox="allow-scripts allow-same-origin allow-downloads allow-popups"
+          ></iframe>
         </div>
       </div>
     </section>
@@ -902,14 +1222,28 @@
 
   <footer class="footer">
     <div class="container footer-inner">
-      <span>TimeSlice por @Darfdits</span>
-      <nav class="footer-links" aria-label="Links do rodapé">
-        <a href="index.html">Início</a>
-        <a href="timeslice.html">TimeSlice Pro</a>
-        <a href="quality.html">AST Engine Pro</a>
-        <a href="converter.html?v=5">Conversor</a>
-      </nav>
+      <span>TimeSlice Studio por @Darfdits</span>
+      <div class="footer-links">
+        <button type="button" data-target="home">Início</button>
+        <button type="button" data-target="timeslice">TimeSlice</button>
+        <button type="button" data-target="quality">Quality</button>
+        <button type="button" data-target="converter">Conversor</button>
+        <button type="button" data-target="upscale">Upscale IA</button>
+        <button type="button" data-target="audio">Áudio</button>
+        <button type="button" data-target="downloader">Downloader</button>
+        <button type="button" data-target="effectcraft">EffectCraft</button>
+      </div>
     </div>
   </footer>
+
+  <script src="/js/shared.js?v=1"></script>
+  <script src="/js/tab-timeslice.js?v=1"></script>
+  <script src="/js/tab-quality.js?v=1"></script>
+  <script src="/js/tab-converter.js?v=1"></script>
+  <script src="/js/tab-upscale.js?v=1"></script>
+  <script src="/js/tab-audio.js?v=1"></script>
+  <script src="/js/tab-downloader.js?v=2"></script>
+  <script src="/js/tab-effectcraft.js?v=1"></script>
+  <script src="/js/app-shell.js?v=2"></script>
 </body>
 </html>

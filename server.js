@@ -1,6 +1,7 @@
 import express from 'express';
 import fs from 'fs';
 import path from 'path';
+import zlib from 'zlib';
 import { fileURLToPath } from 'url';
 import {
   LIMITS,
@@ -10,20 +11,35 @@ import {
   getJob,
   serializeJob,
   startJob,
+  promoteJobToPriority,
   cancelJob,
   markJobDownloaded
 } from './converter-service.js';
+
+import {
+  initDownloaderStorage,
+  getDownloaderCapabilities,
+  probeMediaUrl,
+  getCachedThumbnail,
+  createDownloadJob,
+  getDownloadJob,
+  serializeDownloadJob,
+  cancelDownloadJob,
+  markDownloadDownloaded
+} from './downloader-service.js';
 
 const __filename = fileURLToPath(import.meta.url);
 const __dirname = path.dirname(__filename);
 
 initTempStorage();
+initDownloaderStorage();
 
 const app = express();
 const PORT = 3000;
 const HOST = '0.0.0.0';
 
 app.disable('x-powered-by');
+app.set('trust proxy', 1);
 
 // Enable cross-origin isolation natively for FFmpeg WASM pages
 app.use((req, res, next) => {
@@ -33,28 +49,149 @@ app.use((req, res, next) => {
   next();
 });
 
-const publicPages = new Map([
-  ['/', 'index.html'],
-  ['/index.html', 'index.html'],
-  ['/timeslice', 'timeslice.html'],
-  ['/timeslice.html', 'timeslice.html'],
-  ['/quality', 'quality.html'],
-  ['/quality.html', 'quality.html'],
-  ['/converter', 'converter.html'],
-  ['/converter.html', 'converter.html'],
-  ['/coi-serviceworker.js', 'coi-serviceworker.js']
+const NO_STORE_HEADERS = {
+  'Cache-Control': 'no-store, no-cache, must-revalidate, proxy-revalidate',
+  'Pragma': 'no-cache',
+  'Expires': '0'
+};
+
+function setNoStore(res) {
+  for (const [k, v] of Object.entries(NO_STORE_HEADERS)) {
+    res.setHeader(k, v);
+  }
+}
+
+app.get(['/', '/index.html'], (_req, res) => {
+  setNoStore(res);
+  res.sendFile(path.join(__dirname, 'index.html'));
+});
+
+app.get('/coi-serviceworker.js', (_req, res) => {
+  res.type('application/javascript');
+  res.sendFile(path.join(__dirname, 'coi-serviceworker.js'));
+});
+
+// Redirect legacy standalone pages into the unified studio shell
+const legacyTabRedirects = new Map([
+  ['/timeslice', 'timeslice'],
+  ['/timeslice.html', 'timeslice'],
+  ['/quality', 'quality'],
+  ['/quality.html', 'quality'],
+  ['/converter', 'converter'],
+  ['/converter.html', 'converter'],
+  ['/upscale', 'upscale'],
+  ['/upscale.html', 'upscale'],
+  ['/audio', 'audio'],
+  ['/audio.html', 'audio'],
+  ['/downloader', 'downloader'],
+  ['/downloader.html', 'downloader'],
+  ['/baixar', 'downloader'],
+  ['/baixar.html', 'downloader']
 ]);
 
-for (const [route, filename] of publicPages.entries()) {
+for (const [route, tab] of legacyTabRedirects.entries()) {
   app.get(route, (_req, res) => {
-    if (filename.endsWith('.js')) {
-      res.type('application/javascript');
-    } else if (filename.endsWith('.html')) {
-      res.setHeader('Cache-Control', 'no-store, no-cache, must-revalidate, proxy-revalidate');
-      res.setHeader('Pragma', 'no-cache');
-      res.setHeader('Expires', '0');
+    res.redirect(302, `/?tab=${encodeURIComponent(tab)}`);
+  });
+}
+
+// Serve unified frontend CSS and modular JS scripts
+app.use('/css', express.static(path.join(__dirname, 'css'), {
+  index: false,
+  dotfiles: 'deny',
+  setHeaders: (res) => setNoStore(res)
+}));
+app.use('/js', express.static(path.join(__dirname, 'js'), {
+  index: false,
+  dotfiles: 'deny',
+  setHeaders: (res) => setNoStore(res)
+}));
+
+// Serve EffectCraft Web v0.27.0 (motion graphics / VFX editor) under /effectcraft/
+const EFFECTCRAFT_DIR = path.join(__dirname, 'effectcraft');
+const EFFECTCRAFT_WASM_GZ = path.join(EFFECTCRAFT_DIR, 'effectcraft_web_bg.wasm.gz');
+
+app.use((req, res, next) => {
+  if (req.method === 'GET' && req.path === '/effectcraft') {
+    const qs = req.url.includes('?') ? req.url.slice(req.url.indexOf('?')) : '';
+    return res.redirect(302, `/effectcraft/${qs}`);
+  }
+  return next();
+});
+
+app.get('/effectcraft/effectcraft_web_bg.wasm', (req, res) => {
+  if (!fs.existsSync(EFFECTCRAFT_WASM_GZ)) {
+    return res.status(404).end('EffectCraft WASM bundle not found.');
+  }
+  res.setHeader('Content-Type', 'application/wasm');
+  res.setHeader('Cross-Origin-Resource-Policy', 'same-origin');
+  res.setHeader('Cache-Control', 'no-cache');
+  res.setHeader('Vary', 'Accept-Encoding');
+
+  const acceptEncoding = String(req.headers['accept-encoding'] || '');
+  if (/\bgzip\b/i.test(acceptEncoding)) {
+    const stat = fs.statSync(EFFECTCRAFT_WASM_GZ);
+    res.setHeader('Content-Encoding', 'gzip');
+    res.setHeader('Content-Length', String(stat.size));
+    const stream = fs.createReadStream(EFFECTCRAFT_WASM_GZ);
+    stream.on('error', () => {
+      if (!res.headersSent) res.status(500).end();
+    });
+    return stream.pipe(res);
+  }
+
+  const stream = fs.createReadStream(EFFECTCRAFT_WASM_GZ);
+  const gunzip = zlib.createGunzip();
+  stream.on('error', () => {
+    if (!res.headersSent) res.status(500).end();
+  });
+  gunzip.on('error', () => {
+    if (!res.headersSent) res.status(500).end();
+  });
+  return stream.pipe(gunzip).pipe(res);
+});
+
+app.get('/effectcraft/effectcraft_web_bg.wasm.gz', (_req, res) => {
+  res.status(404).end();
+});
+
+app.use('/effectcraft', express.static(EFFECTCRAFT_DIR, {
+  index: 'index.html',
+  dotfiles: 'deny',
+  setHeaders: (res, filePath) => {
+    res.setHeader('Cross-Origin-Resource-Policy', 'same-origin');
+    const lower = filePath.toLowerCase();
+    if (lower.endsWith('.js')) {
+      res.setHeader('Content-Type', 'text/javascript; charset=utf-8');
+      res.setHeader('Cache-Control', 'no-cache');
+    } else if (lower.endsWith('.html') || lower.endsWith('.json') || lower.endsWith('.webmanifest')) {
+      res.setHeader('Cache-Control', 'no-cache');
+      if (lower.endsWith('.webmanifest')) {
+        res.setHeader('Content-Type', 'application/manifest+json; charset=utf-8');
+      }
+    } else if (lower.endsWith('.wasm')) {
+      res.setHeader('Content-Type', 'application/wasm');
+      res.setHeader('Cache-Control', 'no-cache');
     }
-    res.sendFile(path.join(__dirname, filename));
+  }
+}));
+
+// Explicit allow-list for local browser AI image upscaling assets (COEP same-origin safe)
+const vendorFiles = new Map([
+  ['/vendor/tfjs/tf.min.js', ['node_modules/@tensorflow/tfjs/dist/tf.min.js', 'application/javascript']],
+  ['/vendor/upscaler/upscaler.min.js', ['node_modules/upscaler/dist/browser/umd/upscaler.min.js', 'application/javascript']],
+  ['/vendor/esrgan-slim/x2/model.json', ['node_modules/@upscalerjs/esrgan-slim/models/x2/model.json', 'application/json']],
+  ['/vendor/esrgan-slim/x2/group1-shard1of1.bin', ['node_modules/@upscalerjs/esrgan-slim/models/x2/group1-shard1of1.bin', 'application/octet-stream']],
+  ['/vendor/esrgan-slim/x4/model.json', ['node_modules/@upscalerjs/esrgan-slim/models/x4/model.json', 'application/json']],
+  ['/vendor/esrgan-slim/x4/group1-shard1of1.bin', ['node_modules/@upscalerjs/esrgan-slim/models/x4/group1-shard1of1.bin', 'application/octet-stream']]
+]);
+
+for (const [route, [relPath, mime]] of vendorFiles.entries()) {
+  app.get(route, (_req, res) => {
+    const absPath = path.join(__dirname, relPath);
+    res.type(mime);
+    res.setHeader('Cache-Control', 'public, max-age=604800, immutable');
+    res.sendFile(absPath);
   });
 }
 
@@ -66,7 +203,7 @@ app.get('/api/convert/capabilities', (_req, res) => {
 
 app.post('/api/convert/jobs', express.json({ limit: '32kb' }), (req, res) => {
   try {
-    const result = createJob(req.body || {});
+    const result = createJob(req.body || {}, req.ip || req.socket?.remoteAddress || 'unknown');
     res.status(201).json(result);
   } catch (err) {
     res.status(err.status || 400).json({ error: err.message || 'Erro ao criar trabalho.' });
@@ -177,6 +314,16 @@ app.post('/api/convert/jobs/:id/start', (req, res) => {
   }
 });
 
+app.post('/api/convert/jobs/:id/priority', express.json({ limit: '4kb' }), (req, res) => {
+  try {
+    const key = req.body && typeof req.body.priorityKey === 'string' ? req.body.priorityKey : '';
+    const updated = promoteJobToPriority(req.params.id, key, req.ip || req.socket?.remoteAddress || 'unknown');
+    res.json(updated);
+  } catch (err) {
+    res.status(err.status || 400).json({ error: err.message || 'Não foi possível aplicar a prioridade.' });
+  }
+});
+
 app.get('/api/convert/jobs/:id', (req, res) => {
   const job = getJob(req.params.id);
   if (!job) {
@@ -213,6 +360,87 @@ app.get('/api/convert/jobs/:id/download', (req, res) => {
 
 app.delete('/api/convert/jobs/:id', (req, res) => {
   const removed = cancelJob(req.params.id);
+  res.json({ removed });
+});
+
+// --- Downloader API (YouTube, Instagram, Twitter/X via yt-dlp) ---
+
+app.get('/api/download/capabilities', async (_req, res) => {
+  try {
+    const caps = await getDownloaderCapabilities();
+    res.json(caps);
+  } catch {
+    res.status(500).json({ error: 'Não foi possível verificar os recursos do downloader.' });
+  }
+});
+
+app.post('/api/download/probe', express.json({ limit: '8kb' }), async (req, res) => {
+  try {
+    const rawUrl = req.body && typeof req.body.url === 'string' ? req.body.url : '';
+    const info = await probeMediaUrl(rawUrl, req.ip || req.socket?.remoteAddress || 'unknown');
+    res.json(info);
+  } catch (err) {
+    res.status(err.status || 400).json({ error: err.message || 'Não foi possível consultar este link.' });
+  }
+});
+
+app.get('/api/download/thumb/:token', (req, res) => {
+  const entry = getCachedThumbnail(req.params.token);
+  if (!entry) {
+    return res.status(404).end();
+  }
+  res.setHeader('Content-Type', entry.contentType);
+  res.setHeader('Content-Length', String(entry.buffer.length));
+  res.setHeader('Cross-Origin-Resource-Policy', 'same-origin');
+  res.setHeader('Cache-Control', 'private, max-age=300');
+  res.end(entry.buffer);
+});
+
+app.post('/api/download/jobs', express.json({ limit: '8kb' }), async (req, res) => {
+  try {
+    const job = await createDownloadJob(req.body || {}, req.ip || req.socket?.remoteAddress || 'unknown');
+    res.status(201).json(job);
+  } catch (err) {
+    res.status(err.status || 400).json({ error: err.message || 'Não foi possível iniciar o download.' });
+  }
+});
+
+app.get('/api/download/jobs/:id', (req, res) => {
+  const job = getDownloadJob(req.params.id);
+  if (!job) {
+    return res.status(404).json({ error: 'Download não encontrado ou expirado.' });
+  }
+  res.json(serializeDownloadJob(job));
+});
+
+app.get('/api/download/jobs/:id/file', (req, res) => {
+  const job = getDownloadJob(req.params.id);
+  if (!job || job.status !== 'completed' || !job.outputPath) {
+    return res.status(404).json({ error: 'Arquivo não disponível ou expirado.' });
+  }
+
+  let stat;
+  try {
+    stat = fs.statSync(job.outputPath);
+  } catch {
+    return res.status(404).json({ error: 'Arquivo temporário já foi removido.' });
+  }
+
+  res.setHeader('Content-Type', job.outputMime);
+  res.setHeader('Content-Length', String(stat.size));
+  res.setHeader('Content-Disposition', `attachment; filename="${job.downloadName}"`);
+  res.setHeader('Cache-Control', 'no-store');
+
+  const stream = fs.createReadStream(job.outputPath);
+  stream.on('end', () => markDownloadDownloaded(job));
+  stream.on('error', () => {
+    if (!res.headersSent) res.status(500).end('Erro ao ler arquivo baixado.');
+  });
+  stream.pipe(res);
+});
+
+app.delete('/api/download/jobs/:id', (req, res) => {
+  const removed = cancelDownloadJob(req.params.id);
   res.json({ removed });
 });
 
