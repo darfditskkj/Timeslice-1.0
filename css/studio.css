@@ -1834,218 +1834,97 @@ td {
   }
 }
 
-/* EffectCraft Embedded Editor */
-.ec-shell {
+/* EffectCraft Standalone Launcher */
+.ec-launcher {
   display: flex;
   flex-direction: column;
-  gap: 10px;
-  padding-bottom: 24px;
+  gap: 20px;
 }
 
-.ec-toolbar {
-  display: flex;
-  align-items: center;
-  justify-content: space-between;
-  gap: 10px;
+.ec-launcher-head h2 {
+  margin: 0 0 6px;
+  font-size: 1.15rem;
+  font-weight: 700;
+  letter-spacing: -0.02em;
+  color: var(--text);
+}
+
+.ec-launcher-sub {
+  margin: 0;
+  font-size: 0.9rem;
+  line-height: 1.55;
+  color: var(--text-muted);
+}
+
+.ec-launcher .segmented {
+  display: inline-flex;
+  width: fit-content;
+  max-width: 100%;
   flex-wrap: wrap;
-  padding: 10px 14px;
+}
+
+.ec-notice {
+  display: flex;
+  align-items: flex-start;
+  gap: 12px;
+  padding: 14px 16px;
   border-radius: var(--radius-md);
-  border: 1px solid var(--border);
-  background: var(--surface);
+  border: 1px solid rgba(129, 140, 248, 0.34);
+  background: var(--indigo-soft);
+  color: #e0e7ff;
 }
 
-.ec-toolbar-group {
+.ec-notice-icon {
+  flex: 0 0 auto;
+  width: 36px;
+  height: 36px;
+  border-radius: 10px;
+  display: grid;
+  place-items: center;
+  background: rgba(129, 140, 248, 0.18);
+  color: #c7d2fe;
+}
+
+.ec-notice-icon svg {
+  width: 20px;
+  height: 20px;
+  transform: rotate(-90deg);
+}
+
+.ec-notice strong {
+  display: block;
+  margin-bottom: 4px;
+  font-size: 0.9rem;
+  color: #f5f5f7;
+}
+
+.ec-notice p {
+  margin: 0;
+  font-size: 0.84rem;
+  line-height: 1.5;
+  color: #d4d4dc;
+}
+
+.ec-launch-actions {
   display: flex;
-  align-items: center;
-  gap: 8px;
   flex-wrap: wrap;
+  gap: 10px;
+  padding-top: 2px;
 }
 
-.ec-toolbar .segmented {
-  padding: 2px;
-}
-
-.ec-toolbar .seg-btn {
-  padding: 6px 12px;
-  font-size: 0.8rem;
-}
-
-.ec-tool-btn {
+.ec-launch-btn {
   display: inline-flex;
   align-items: center;
   justify-content: center;
-  min-height: 36px;
-  padding: 6px 13px;
-  border-radius: var(--radius-sm);
-  border: 1px solid var(--border-strong);
-  background: var(--surface-elevated);
-  color: var(--text);
-  font-size: 0.82rem;
-  font-weight: 600;
-  cursor: pointer;
-  white-space: nowrap;
   text-decoration: none;
-  touch-action: manipulation;
-  transition: border-color 160ms var(--ease), background 160ms var(--ease);
+  min-height: 46px;
+  padding: 12px 22px;
+  font-size: 0.95rem;
 }
 
-.ec-tool-btn:hover {
-  border-color: var(--indigo);
-  background: var(--indigo-soft);
-}
-
-.ec-tool-btn.primary {
-  background: var(--indigo);
-  border-color: var(--indigo);
-  color: #0e1026;
-}
-
-.ec-tool-btn.primary:hover {
-  opacity: 0.92;
-  background: var(--indigo);
-}
-
-.ec-rotate-hint {
-  display: none;
-  margin: 0;
-  padding: 10px 14px;
-  border-radius: var(--radius-sm);
-  border: 1px solid rgba(129, 140, 248, 0.38);
-  background: var(--indigo-soft);
-  color: #e0e7ff;
-  font-size: 0.84rem;
-  line-height: 1.45;
-}
-
-.ec-frame-wrap {
-  position: relative;
-  width: 100%;
-  height: calc(100dvh - 180px);
-  min-height: 520px;
-  border-radius: var(--radius-lg);
-  overflow: hidden;
-  border: 1px solid var(--border);
-  background: #1b1c1f;
-}
-
-.ec-frame {
-  position: absolute;
-  inset: 0;
-  width: 100%;
-  height: 100%;
-  border: 0;
-  display: block;
-  background: #1b1c1f;
-}
-
-.ec-shell.is-fullscreen,
-.ec-shell:fullscreen,
-.ec-shell:-webkit-full-screen {
-  width: 100vw;
-  height: 100dvh;
-  padding: env(safe-area-inset-top) env(safe-area-inset-right) env(safe-area-inset-bottom) env(safe-area-inset-left);
-  gap: 0;
-  background: #0b0b0e;
-}
-
-.ec-shell.is-fullscreen .ec-toolbar,
-.ec-shell:fullscreen .ec-toolbar,
-.ec-shell:-webkit-full-screen .ec-toolbar {
-  border-radius: 0;
-  border-left: none;
-  border-right: none;
-  border-top: none;
-  padding: 6px 12px;
-}
-
-.ec-shell.is-fullscreen .ec-rotate-hint,
-.ec-shell:fullscreen .ec-rotate-hint,
-.ec-shell:-webkit-full-screen .ec-rotate-hint {
-  display: none !important;
-}
-
-.ec-shell.is-fullscreen .ec-frame-wrap,
-.ec-shell:fullscreen .ec-frame-wrap,
-.ec-shell:-webkit-full-screen .ec-frame-wrap {
-  flex: 1 1 auto;
-  height: auto;
-  min-height: 0;
-  border-radius: 0;
-  border: none;
-}
-
-@media (max-width: 768px) and (orientation: portrait) {
-  .ec-rotate-hint {
-    display: block;
-  }
-
-  .ec-frame-wrap {
-    height: calc(100dvh - 240px);
-    min-height: 360px;
-    border-radius: var(--radius-md);
-  }
-}
-
-/* Mobile landscape optimization for EffectCraft */
-@media (max-width: 1024px) and (orientation: landscape), (max-height: 560px) and (orientation: landscape) {
-  body.ec-active .topbar-inner {
-    height: 44px;
-    min-height: 44px;
-    padding-top: 0;
-    padding-bottom: 0;
-    flex-direction: row;
-    align-items: center;
-    gap: 14px;
-  }
-
-  body.ec-active .topbar-cta {
-    display: none;
-  }
-
-  body.ec-active .container {
-    max-width: 100%;
-    padding-left: max(10px, env(safe-area-inset-left));
-    padding-right: max(10px, env(safe-area-inset-right));
-  }
-
-  body.ec-active #view-effectcraft .page-head,
-  body.ec-active .footer {
-    display: none;
-  }
-
-  body.ec-active .ec-shell {
-    gap: 6px;
-    padding: 6px 0 max(6px, env(safe-area-inset-bottom));
-  }
-
-  body.ec-active .ec-toolbar {
-    padding: 5px 10px;
-    border-radius: 8px;
-    flex-wrap: nowrap;
-    overflow-x: auto;
-    scrollbar-width: none;
-  }
-
-  body.ec-active .ec-toolbar::-webkit-scrollbar {
-    display: none;
-  }
-
-  body.ec-active .ec-toolbar-group {
-    flex-wrap: nowrap;
-    flex-shrink: 0;
-  }
-
-  body.ec-active .ec-tool-btn,
-  body.ec-active .ec-toolbar .seg-btn {
-    min-height: 30px;
-    padding: 4px 10px;
-    font-size: 0.76rem;
-  }
-
-  body.ec-active .ec-frame-wrap {
-    height: calc(100dvh - 102px - env(safe-area-inset-bottom));
-    min-height: 220px;
-    border-radius: 8px;
+@media (max-width: 640px) {
+  .ec-launch-btn {
+    width: 100%;
   }
 }
 

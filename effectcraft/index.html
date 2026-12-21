@@ -1,141 +1,410 @@
 <!doctype html>
-<html lang="en">
+<html lang="pt-BR">
 <head>
   <meta charset="utf-8">
-  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
   <meta name="color-scheme" content="dark">
-  <meta name="theme-color" content="#1b1c1f">
-  <meta name="description" content="EffectCraft: motion graphics and visual effects in the browser">
-  <title>EffectCraft</title>
+  <meta name="theme-color" content="#09090b">
+  <meta name="apple-mobile-web-app-capable" content="yes">
+  <meta name="mobile-web-app-capable" content="yes">
+  <meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
+  <meta name="description" content="EffectCraft: motion graphics e efeitos visuais em página dedicada no navegador">
+  <title>EffectCraft — TimeSlice Studio</title>
   <link rel="icon" href="favicon.svg" type="image/svg+xml">
   <link rel="manifest" href="manifest.webmanifest">
   <link rel="apple-touch-icon" href="icon-256.png">
   <style>
-    html, body { margin: 0; height: 100%; overflow: hidden; background: #1b1c1f; }
-    canvas { position: absolute; inset: 0; width: 100%; height: 100%; display: block; outline: none; }
-    #loading {
-      position: absolute; inset: 0; display: flex; flex-direction: column; gap: 14px;
-      align-items: center; justify-content: center; color: #c9c9cc;
-      font: 14px/1.4 system-ui, sans-serif; pointer-events: none;
+    *, *::before, *::after { box-sizing: border-box; }
+    html, body {
+      margin: 0;
+      width: 100%;
+      height: 100%;
+      height: 100dvh;
+      overflow: hidden;
+      background: #1b1c1f;
+      overscroll-behavior: none;
+      -webkit-text-size-adjust: 100%;
     }
+    canvas {
+      position: fixed;
+      inset: 0;
+      width: 100%;
+      height: 100%;
+      display: block;
+      outline: none;
+      touch-action: none;
+    }
+    .ec-back-btn {
+      position: fixed;
+      top: max(8px, env(safe-area-inset-top));
+      left: max(8px, env(safe-area-inset-left));
+      z-index: 40;
+      display: inline-flex;
+      align-items: center;
+      gap: 6px;
+      padding: 6px 11px;
+      border-radius: 999px;
+      border: 1px solid rgba(255, 255, 255, 0.14);
+      background: rgba(9, 9, 11, 0.62);
+      color: rgba(245, 245, 247, 0.86);
+      font: 500 12px/1 system-ui, -apple-system, BlinkMacSystemFont, "Segoe UI", sans-serif;
+      text-decoration: none;
+      backdrop-filter: blur(8px);
+      -webkit-backdrop-filter: blur(8px);
+      opacity: 0.72;
+      transition: opacity 150ms ease, background 150ms ease, border-color 150ms ease;
+    }
+    .ec-back-btn:hover,
+    .ec-back-btn:focus-visible {
+      opacity: 1;
+      background: rgba(9, 9, 11, 0.88);
+      border-color: rgba(129, 140, 248, 0.55);
+      color: #fff;
+      outline: none;
+    }
+    #loading {
+      position: fixed;
+      inset: 0;
+      z-index: 20;
+      display: none;
+      flex-direction: column;
+      gap: 14px;
+      align-items: center;
+      justify-content: center;
+      padding: 24px;
+      text-align: center;
+      color: #c9c9cc;
+      background: #1b1c1f;
+      font: 14px/1.45 system-ui, -apple-system, BlinkMacSystemFont, "Segoe UI", sans-serif;
+      pointer-events: none;
+    }
+    #loading.is-visible { display: flex; }
     #loading img { width: 56px; height: 56px; }
     #loading .err { color: #ff8a7a; white-space: pre-wrap; max-width: 70ch; pointer-events: auto; }
+    #rotate-gate {
+      position: fixed;
+      inset: 0;
+      z-index: 9999;
+      display: none;
+      flex-direction: column;
+      align-items: center;
+      justify-content: center;
+      padding: max(28px, env(safe-area-inset-top)) max(24px, env(safe-area-inset-right)) max(28px, env(safe-area-inset-bottom)) max(24px, env(safe-area-inset-left));
+      background: radial-gradient(circle at 50% 32%, rgba(129, 140, 248, 0.14), transparent 52%), #09090b;
+      color: #f5f5f7;
+      text-align: center;
+      font-family: system-ui, -apple-system, BlinkMacSystemFont, "Segoe UI", sans-serif;
+    }
+    #rotate-gate.is-active { display: flex; }
+    .rotate-card {
+      width: 100%;
+      max-width: 360px;
+      display: flex;
+      flex-direction: column;
+      align-items: center;
+      gap: 16px;
+      padding: 32px 24px;
+      border-radius: 20px;
+      border: 1px solid rgba(255, 255, 255, 0.12);
+      background: rgba(20, 20, 24, 0.92);
+      box-shadow: 0 24px 64px rgba(0, 0, 0, 0.55);
+    }
+    .rotate-icon-wrap {
+      width: 84px;
+      height: 84px;
+      border-radius: 20px;
+      display: grid;
+      place-items: center;
+      background: rgba(129, 140, 248, 0.14);
+      border: 1px solid rgba(129, 140, 248, 0.36);
+      color: #a5b4fc;
+    }
+    .rotate-phone-svg {
+      width: 48px;
+      height: 48px;
+      animation: ec-rotate-hint 2.4s ease-in-out infinite;
+    }
+    @keyframes ec-rotate-hint {
+      0%, 15% { transform: rotate(0deg); }
+      45%, 70% { transform: rotate(-90deg); }
+      95%, 100% { transform: rotate(0deg); }
+    }
+    .rotate-kicker {
+      margin: 0;
+      font-size: 11px;
+      font-weight: 600;
+      letter-spacing: 0.1em;
+      text-transform: uppercase;
+      color: #818cf8;
+    }
+    .rotate-card h1 {
+      margin: 0;
+      font-size: 22px;
+      line-height: 1.25;
+      font-weight: 700;
+      letter-spacing: -0.02em;
+      color: #f5f5f7;
+    }
+    .rotate-card p {
+      margin: 0;
+      font-size: 14px;
+      line-height: 1.55;
+      color: #b4b4bc;
+    }
+    .rotate-note {
+      font-size: 12px !important;
+      color: #8e8e98 !important;
+      padding-top: 4px;
+      border-top: 1px solid rgba(255, 255, 255, 0.08);
+      width: 100%;
+    }
+    .ec-gate-back {
+      margin-top: 6px;
+      display: inline-flex;
+      align-items: center;
+      justify-content: center;
+      min-height: 40px;
+      padding: 8px 18px;
+      border-radius: 10px;
+      border: 1px solid rgba(255, 255, 255, 0.16);
+      background: rgba(255, 255, 255, 0.04);
+      color: #e4e4e7;
+      font-size: 13px;
+      font-weight: 600;
+      text-decoration: none;
+    }
+    .ec-gate-back:hover,
+    .ec-gate-back:focus-visible {
+      border-color: rgba(129, 140, 248, 0.55);
+      background: rgba(129, 140, 248, 0.14);
+      outline: none;
+    }
     #device-lost {
-      position: absolute; inset: 0; display: flex; flex-direction: column; gap: 10px;
-      align-items: center; justify-content: center; padding: 16px; text-align: center;
-      background: rgb(18 18 18 / 0.85); color: #c8c8c8; font: 14px/1.4 system-ui, sans-serif;
+      position: fixed;
+      inset: 0;
+      z-index: 60;
+      display: flex;
+      flex-direction: column;
+      gap: 10px;
+      align-items: center;
+      justify-content: center;
+      padding: 16px;
+      text-align: center;
+      background: rgb(18 18 18 / 0.85);
+      color: #c8c8c8;
+      font: 14px/1.4 system-ui, sans-serif;
     }
     #device-lost strong { color: #e3e3e3; font-size: 16px; }
     #device-lost p { margin: 0; max-width: 60ch; }
     #device-lost small { color: #8c8c8c; font-size: 12px; }
     #device-lost div { display: flex; gap: 8px; }
     #device-lost button {
-      padding: 6px 14px; border: 1px solid #3a3a3a; border-radius: 4px;
-      background: #232323; color: #e3e3e3; font: inherit; cursor: pointer;
+      padding: 6px 14px;
+      border: 1px solid #3a3a3a;
+      border-radius: 4px;
+      background: #232323;
+      color: #e3e3e3;
+      font: inherit;
+      cursor: pointer;
     }
     #device-lost button:hover { background: #303030; }
     #device-lost button:last-child { background: #2d8ceb; border-color: #2d8ceb; }
     #device-lost button:last-child:hover { background: #4aa0f5; }
     #device-lost button:disabled { opacity: 0.6; cursor: default; }
+    @media (prefers-reduced-motion: reduce) {
+      .rotate-phone-svg { animation: none; }
+      .ec-back-btn { transition: none; }
+    }
   </style>
 </head>
 <body>
   <canvas id="effectcraft_canvas"></canvas>
-  <div id="loading"><img src="favicon.svg" alt=""><div id="status">Loading EffectCraft…</div></div>
+
+  <a href="../index.html?tab=effectcraft" class="ec-back-btn" aria-label="Voltar ao TimeSlice Studio">← Studio</a>
+
+  <div id="loading" role="status" aria-live="polite">
+    <img src="favicon.svg" alt="">
+    <div id="status">Carregando EffectCraft…</div>
+  </div>
+
+  <div id="rotate-gate" role="alertdialog" aria-modal="true" aria-labelledby="rotate-gate-title" aria-describedby="rotate-gate-desc">
+    <div class="rotate-card">
+      <div class="rotate-icon-wrap" aria-hidden="true">
+        <svg class="rotate-phone-svg" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.75" stroke-linecap="round" stroke-linejoin="round">
+          <rect x="7" y="2.5" width="10" height="19" rx="2.2"></rect>
+          <path d="M11 18h2"></path>
+        </svg>
+      </div>
+      <p class="rotate-kicker">Modo paisagem obrigatório</p>
+      <h1 id="rotate-gate-title">Gire o celular na horizontal</h1>
+      <p id="rotate-gate-desc">O EffectCraft só inicia com a tela deitada (modo paisagem) para liberar toda a área de edição e a linha do tempo.</p>
+      <p class="rotate-note" id="rotate-gate-note">Assim que você virar o aparelho, o programa começa automaticamente.</p>
+      <a href="../index.html?tab=effectcraft" class="ec-gate-back">← Voltar ao TimeSlice Studio</a>
+    </div>
+  </div>
+
   <script type="module">
-    import init, * as ec from "./effectcraft_web.js";
-    const t0 = performance.now();
-    window.effectcraftLoad = {};
-    // The agent / test API: the desktop control channel as promises (docs/web.md).
-    window.effectcraft = {
-      request: (method, params) => ec.request(method, params ?? {}),
-      execute: (command, params) => ec.request("engine.execute", { command, params: params ?? {} }),
-      commands: () => ec.request("engine.commands", {}),
-      inspect: () => ec.request("ui.inspect", {}),
-      screenshot: (params) => ec.request("ui.screenshot", params ?? {}),
-      renderFrame: (params) => ec.request("render.frame", { base64: true, ...(params ?? {}) }),
-      files: () => ec.files(),
-      readFile: (path) => ec.readFile(path),
-      addFile: async (fileOrUrl, name) => {
-        let bytes;
-        if (typeof fileOrUrl === "string") {
-          bytes = new Uint8Array(await (await fetch(fileOrUrl)).arrayBuffer());
-          name = name ?? fileOrUrl.split("/").pop();
-        } else {
-          bytes = new Uint8Array(await fileOrUrl.arrayBuffer());
-          name = name ?? fileOrUrl.name;
-        }
-        return ec.addFile(name, bytes);
-      },
-      info: () => ({
-        ...ec.info(),
-        crossOriginIsolated: self.crossOriginIsolated,
-        webgpu: !!navigator.gpu,
-        serviceWorker: (() => {
-          try {
-            return !!(navigator.serviceWorker && navigator.serviceWorker.controller);
-          } catch {
-            return false;
-          }
-        })(),
-        load: window.effectcraftLoad,
-      }),
-      // Browser storage (OPFS / IndexedDB): save without downloading, list, remove, wait for writes.
-      saveToBrowser: (path) => ec.saveToBrowser(path ?? undefined),
-      listStored: () => ec.listStored(),
-      removeStored: (path) => ec.removeStored(path),
-      flush: () => ec.flush(),
-      // A frame rendered in a frame worker (its GPU by default) vs the page's CPU: {maxDiff, meanDiff, over4, …}.
-      workerFrameCheck: (params) => ec.workerFrameCheck(params ?? {}).then(JSON.parse),
-    };
-    // Offline start and install (PWA): the service worker caches the app's files.
-    if (!new URLSearchParams(location.search).has("nosw")) {
+    const loadingEl = document.getElementById("loading");
+    const statusEl = document.getElementById("status");
+    const gateEl = document.getElementById("rotate-gate");
+    const gateNoteEl = document.getElementById("rotate-gate-note");
+
+    let booted = false;
+    window.effectcraftLoad = { state: "waiting-landscape" };
+
+    function isPortraitMobile() {
+      const w = window.innerWidth;
+      const h = window.innerHeight;
+      if (h <= w) return false;
+      const hasCoarsePointer = !!(window.matchMedia && window.matchMedia("(pointer: coarse)").matches);
+      const hasTouch = (navigator.maxTouchPoints || 0) > 0;
+      return hasCoarsePointer || hasTouch || w <= 768;
+    }
+
+    async function bootEffectCraft() {
+      if (booted) return;
+      booted = true;
+      window.effectcraftLoad.state = "loading";
+      if (loadingEl) loadingEl.classList.add("is-visible");
+      if (statusEl) statusEl.textContent = "Carregando EffectCraft…";
+
+      const t0 = performance.now();
       try {
-        if ("serviceWorker" in navigator && navigator.serviceWorker) {
-          navigator.serviceWorker.register("sw.js").catch((e) => console.warn("service worker:", e));
+        const ec = await import("./effectcraft_web.js");
+        const init = ec.default;
+
+        // The agent / test API: the desktop control channel as promises (docs/web.md).
+        window.effectcraft = {
+          request: (method, params) => ec.request(method, params ?? {}),
+          execute: (command, params) => ec.request("engine.execute", { command, params: params ?? {} }),
+          commands: () => ec.request("engine.commands", {}),
+          inspect: () => ec.request("ui.inspect", {}),
+          screenshot: (params) => ec.request("ui.screenshot", params ?? {}),
+          renderFrame: (params) => ec.request("render.frame", { base64: true, ...(params ?? {}) }),
+          files: () => ec.files(),
+          readFile: (path) => ec.readFile(path),
+          addFile: async (fileOrUrl, name) => {
+            let bytes;
+            if (typeof fileOrUrl === "string") {
+              bytes = new Uint8Array(await (await fetch(fileOrUrl)).arrayBuffer());
+              name = name ?? fileOrUrl.split("/").pop();
+            } else {
+              bytes = new Uint8Array(await fileOrUrl.arrayBuffer());
+              name = name ?? fileOrUrl.name;
+            }
+            return ec.addFile(name, bytes);
+          },
+          info: () => ({
+            ...ec.info(),
+            crossOriginIsolated: self.crossOriginIsolated,
+            webgpu: !!navigator.gpu,
+            serviceWorker: (() => {
+              try {
+                return !!(navigator.serviceWorker && navigator.serviceWorker.controller);
+              } catch {
+                return false;
+              }
+            })(),
+            load: window.effectcraftLoad,
+          }),
+          // Browser storage (OPFS / IndexedDB): save without downloading, list, remove, wait for writes.
+          saveToBrowser: (path) => ec.saveToBrowser(path ?? undefined),
+          listStored: () => ec.listStored(),
+          removeStored: (path) => ec.removeStored(path),
+          flush: () => ec.flush(),
+          // A frame rendered in a frame worker (its GPU by default) vs the page's CPU: {maxDiff, meanDiff, over4, …}.
+          workerFrameCheck: (params) => ec.workerFrameCheck(params ?? {}).then(JSON.parse),
+        };
+
+        // Offline start and install (PWA): the service worker caches the app's files.
+        if (!new URLSearchParams(location.search).has("nosw")) {
+          try {
+            if ("serviceWorker" in navigator && navigator.serviceWorker) {
+              navigator.serviceWorker.register("sw.js").catch((e) => console.warn("service worker:", e));
+            }
+          } catch (e) {
+            console.warn("service worker:", e);
+          }
         }
+
+        // Compile once: the page and its render workers instantiate the same module.
+        // On Express, effectcraft_web_bg.wasm is served pre-compressed with Content-Encoding: gzip.
+        // On static hosts (e.g. GitHub Pages), fall back to client-side decompression of .wasm.gz.
+        const wasmUrl = new URL("effectcraft_web_bg.wasm", location.href);
+        const wasmGzUrl = new URL("effectcraft_web_bg.wasm.gz", location.href);
+        let module;
+        const wasmRes = await fetch(wasmUrl).catch(() => null);
+        if (wasmRes && wasmRes.ok) {
+          try {
+            module = await WebAssembly.compileStreaming(wasmRes.clone());
+          } catch {
+            module = await WebAssembly.compile(await wasmRes.arrayBuffer());
+          }
+        } else {
+          if (statusEl) statusEl.textContent = "Descompactando EffectCraft…";
+          const gzRes = await fetch(wasmGzUrl);
+          if (!gzRes.ok) {
+            throw new Error(`Não foi possível baixar o módulo do EffectCraft (HTTP ${gzRes.status}).`);
+          }
+          if (typeof DecompressionStream !== "function" || !gzRes.body) {
+            throw new Error("Seu navegador não suporta DecompressionStream('gzip') para abrir o EffectCraft nesta hospedagem estática.");
+          }
+          const decompressedStream = gzRes.body.pipeThrough(new DecompressionStream("gzip"));
+          const wasmBytes = await new Response(decompressedStream).arrayBuffer();
+          module = await WebAssembly.compile(wasmBytes);
+        }
+        window.effectcraftModule = module;
+        await init({ module_or_path: module });
+        window.effectcraftLoad.wasmMs = performance.now() - t0;
+        await ec.start("effectcraft_canvas");
+        window.effectcraftLoad.readyMs = performance.now() - t0;
+        window.effectcraftLoad.state = "ready";
+        if (loadingEl) loadingEl.classList.remove("is-visible");
       } catch (e) {
-        console.warn("service worker:", e);
+        if (loadingEl) loadingEl.classList.add("is-visible");
+        if (statusEl) {
+          statusEl.className = "err";
+          statusEl.textContent = "Falha ao iniciar o EffectCraft:\n" + ((e && e.stack) || e);
+        }
+        window.effectcraftLoad.state = "error";
+        window.effectcraftLoad.error = String(e);
+        throw e;
       }
     }
-    try {
-      // Compile once: the page and its render workers instantiate the same module.
-      // On Express, effectcraft_web_bg.wasm is served pre-compressed with Content-Encoding: gzip.
-      // On static hosts (e.g. GitHub Pages), fall back to client-side decompression of .wasm.gz.
-      const wasmUrl = new URL("effectcraft_web_bg.wasm", location.href);
-      const wasmGzUrl = new URL("effectcraft_web_bg.wasm.gz", location.href);
-      let module;
-      const wasmRes = await fetch(wasmUrl).catch(() => null);
-      if (wasmRes && wasmRes.ok) {
-        try {
-          module = await WebAssembly.compileStreaming(wasmRes.clone());
-        } catch {
-          module = await WebAssembly.compile(await wasmRes.arrayBuffer());
+
+    function updateOrientationGate() {
+      const blocked = isPortraitMobile();
+      document.documentElement.dataset.orientationGate = blocked ? "blocked" : "open";
+      if (gateEl) gateEl.classList.toggle("is-active", blocked);
+
+      if (blocked) {
+        if (gateNoteEl) {
+          gateNoteEl.textContent = booted
+            ? "Seu projeto continua aberto em segundo plano. Vire o aparelho novamente para continuar editando."
+            : "Assim que você virar o aparelho, o programa começa automaticamente.";
         }
-      } else {
-        const statusEl = document.getElementById("status");
-        if (statusEl) statusEl.textContent = "Descompactando EffectCraft…";
-        const gzRes = await fetch(wasmGzUrl);
-        if (!gzRes.ok) {
-          throw new Error(`Não foi possível baixar o módulo do EffectCraft (HTTP ${gzRes.status}).`);
-        }
-        if (typeof DecompressionStream !== "function" || !gzRes.body) {
-          throw new Error("Seu navegador não suporta DecompressionStream('gzip') para abrir o EffectCraft nesta hospedagem estática.");
-        }
-        const decompressedStream = gzRes.body.pipeThrough(new DecompressionStream("gzip"));
-        const wasmBytes = await new Response(decompressedStream).arrayBuffer();
-        module = await WebAssembly.compile(wasmBytes);
+        if (loadingEl && !booted) loadingEl.classList.remove("is-visible");
+        return;
       }
-      window.effectcraftModule = module;
-      await init({ module_or_path: module });
-      window.effectcraftLoad.wasmMs = performance.now() - t0;
-      await ec.start("effectcraft_canvas");
-      window.effectcraftLoad.readyMs = performance.now() - t0;
-    } catch (e) {
-      const s = document.getElementById("status");
-      if (s) { s.className = "err"; s.textContent = "EffectCraft failed to start:\n" + (e && e.stack || e); }
-      window.effectcraftLoad.error = String(e);
-      throw e;
+
+      if (!booted) {
+        bootEffectCraft();
+      }
+    }
+
+    updateOrientationGate();
+    window.addEventListener("resize", updateOrientationGate);
+    window.addEventListener("orientationchange", () => setTimeout(updateOrientationGate, 120));
+    if (window.visualViewport) {
+      window.visualViewport.addEventListener("resize", updateOrientationGate);
+    }
+    if (window.matchMedia) {
+      const landscapeMq = window.matchMedia("(orientation: landscape)");
+      if (typeof landscapeMq.addEventListener === "function") {
+        landscapeMq.addEventListener("change", updateOrientationGate);
+      } else if (typeof landscapeMq.addListener === "function") {
+        landscapeMq.addListener(updateOrientationGate);
+      }
     }
   </script>
 </body>

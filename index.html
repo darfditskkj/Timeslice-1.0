@@ -10,7 +10,7 @@
   <link rel="preconnect" href="https://fonts.googleapis.com" crossorigin="anonymous">
   <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin="anonymous">
   <link href="https://fonts.googleapis.com/css2?family=IBM+Plex+Mono:wght@400;500&family=Plus+Jakarta+Sans:wght@400;500;600;700&display=swap" rel="stylesheet" crossorigin="anonymous">
-  <link rel="stylesheet" href="./css/studio.css?v=2">
+  <link rel="stylesheet" href="./css/studio.css?v=3">
   <script src="./coi-serviceworker.js"></script>
 </head>
 <body>
@@ -220,8 +220,8 @@
           </div>
           <div class="tool-meta"><span>07. Motion &amp; VFX</span><span aria-hidden="true">·</span><span>WebGPU / WebGL2</span></div>
           <h2 class="tool-title">EffectCraft</h2>
-          <p class="tool-desc">Editor completo de motion graphics e efeitos visuais direto no navegador, adaptado para desktop e celular na horizontal.</p>
-          <div class="tool-action-line"><span>Editor completo</span><span>Abrir aba →</span></div>
+          <p class="tool-desc">Editor completo de motion graphics e efeitos visuais em página dedicada, com modo paisagem obrigatório no celular.</p>
+          <div class="tool-action-line"><span>Página separada</span><span>Abrir aba →</span></div>
         </button>
       </div>
 
@@ -1183,39 +1183,56 @@
     <!-- ==================== TAB: EFFECTCRAFT ==================== -->
     <section class="tab-view" id="view-effectcraft" aria-label="EffectCraft">
       <div class="page-head">
-        <p class="page-kicker">07. Motion graphics &amp; efeitos visuais · Execução local no navegador</p>
+        <p class="page-kicker">07. Motion graphics &amp; efeitos visuais · Página dedicada</p>
         <h1>EffectCraft</h1>
-        <p>Compositor e editor de efeitos visuais v0.27.0 integrado ao estúdio. No celular, gire a tela na horizontal ou toque em <strong>Tela cheia</strong> para aproveitar toda a linha do tempo.</p>
+        <p>O editor abre sozinho em uma página separada para ocupar 100% da tela — ideal para iPhone e iPad, onde o navegador pode recusar tela cheia dentro de páginas.</p>
       </div>
 
-      <div class="ec-shell" id="ec-shell">
-        <p class="ec-rotate-hint">Para uma experiência melhor no celular, gire a tela na horizontal (modo paisagem) ou toque em <strong>Tela cheia</strong>.</p>
+      <div class="workspace">
+        <div class="panel ec-launcher">
+          <div class="ec-launcher-head">
+            <h2>Abrir editor em tela cheia</h2>
+            <p class="ec-launcher-sub">Escolha o motor gráfico antes de iniciar. Para voltar depois, toque no botão discreto <strong>← Studio</strong> no canto superior esquerdo do editor.</p>
+          </div>
 
-        <div class="ec-toolbar" aria-label="Controles do EffectCraft">
-          <div class="ec-toolbar-group">
+          <div class="field-group">
+            <span class="field-label">Motor gráfico</span>
             <div class="segmented" role="group" aria-label="Motor gráfico">
-              <button type="button" class="seg-btn active" data-ec-mode="auto">Automático</button>
-              <button type="button" class="seg-btn" data-ec-mode="webgl">WebGL2</button>
-              <button type="button" class="seg-btn" data-ec-mode="cpu">CPU</button>
+              <button type="button" class="seg-btn active" data-ec-mode="auto" aria-pressed="true">Automático</button>
+              <button type="button" class="seg-btn" data-ec-mode="webgl" aria-pressed="false">WebGL2</button>
+              <button type="button" class="seg-btn" data-ec-mode="cpu" aria-pressed="false">CPU</button>
             </div>
           </div>
-          <div class="ec-toolbar-group">
-            <button type="button" class="ec-tool-btn" id="ec-reload-btn">Recarregar</button>
-            <a href="./effectcraft/" target="_blank" rel="noopener noreferrer" class="ec-tool-btn" id="ec-open-link">Nova aba</a>
-            <button type="button" class="ec-tool-btn primary" id="ec-fullscreen-btn">Tela cheia</button>
+
+          <div class="ec-notice" role="note">
+            <div class="ec-notice-icon" aria-hidden="true">
+              <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round">
+                <rect x="7" y="2.5" width="10" height="19" rx="2.2"></rect>
+                <path d="M11 18h2"></path>
+              </svg>
+            </div>
+            <div>
+              <strong>Celular e tablet: tela deitada obrigatória</strong>
+              <p>Se o aparelho estiver em pé (modo retrato), uma tela de bloqueio aparece pedindo para girar o celular. O EffectCraft só baixa e inicia depois que você deitar a tela.</p>
+            </div>
+          </div>
+
+          <div class="ec-launch-actions">
+            <a href="./effectcraft/" class="btn-primary ec-launch-btn" id="ec-open-link">Abrir EffectCraft em página separada →</a>
           </div>
         </div>
 
-        <div class="ec-frame-wrap">
-          <iframe
-            id="ec-frame"
-            class="ec-frame"
-            title="EffectCraft — Editor de Motion Graphics e VFX"
-            allow="fullscreen; clipboard-read; clipboard-write"
-            allowfullscreen
-            sandbox="allow-scripts allow-same-origin allow-downloads allow-popups"
-          ></iframe>
-        </div>
+        <aside class="panel-side">
+          <h2 class="side-title">Resumo do editor</h2>
+          <ul class="spec-list">
+            <li><span class="spec-k">Versão</span><span class="spec-v">v0.27.0</span></li>
+            <li><span class="spec-k">Motor</span><span class="spec-v accent" id="ec-spec-renderer">Automático (WebGPU / WebGL2)</span></li>
+            <li><span class="spec-k">Modo</span><span class="spec-v">Página dedicada</span></li>
+            <li><span class="spec-k">Celular</span><span class="spec-v">Paisagem obrigatória</span></li>
+            <li><span class="spec-k">Execução</span><span class="spec-v">Local (WASM)</span></li>
+          </ul>
+          <p class="side-note">No iOS (Safari), você também pode tocar em Compartilhar → <strong>Adicionar à Tela de Início</strong> na página do EffectCraft para abrir ainda mais espaço.</p>
+        </aside>
       </div>
     </section>
   </main>
@@ -1243,7 +1260,7 @@
   <script src="./js/tab-upscale.js?v=2"></script>
   <script src="./js/tab-audio.js?v=2"></script>
   <script src="./js/tab-downloader.js?v=3"></script>
-  <script src="./js/tab-effectcraft.js?v=2"></script>
+  <script src="./js/tab-effectcraft.js?v=3"></script>
   <script src="./js/app-shell.js?v=3"></script>
 </body>
 </html>
