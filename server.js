@@ -111,8 +111,16 @@ app.put('/api/convert/jobs/:id/chunk', (req, res) => {
     job.writeInProgress = false;
     try { req.unpipe(writeStream); } catch {}
     writeStream.destroy();
+    // Roll back any partial bytes written for this chunk so retries stay lossless
+    try {
+      if (fs.existsSync(job.inputPath)) {
+        fs.truncateSync(job.inputPath, job.uploadedBytes);
+      }
+    } catch {
+      // ignore rollback error
+    }
     if (!res.headersSent) {
-      res.status(status).json({ error: message });
+      res.status(status).json({ error: message, expectedOffset: job.uploadedBytes });
     }
   };
 
@@ -208,6 +216,18 @@ app.use((req, res) => {
     return res.status(404).json({ error: 'Rota não encontrada.' });
   }
   res.status(404).sendFile(path.join(__dirname, 'index.html'));
+});
+
+// Always return JSON errors for /api/* instead of Express default HTML error pages
+app.use((err, req, res, _next) => {
+  if (req.path && req.path.startsWith('/api/')) {
+    const status = err.status || err.statusCode || 500;
+    const msg = status === 413
+      ? 'Bloco enviado excede o limite aceito pelo servidor.'
+      : (err.type === 'entity.parse.failed' ? 'Requisição JSON inválida.' : 'Erro interno no servidor de conversão.');
+    return res.status(status).json({ error: msg });
+  }
+  res.status(500).send('Erro interno do servidor.');
 });
 
 app.listen(PORT, HOST, () => {
