@@ -615,11 +615,11 @@ window.initUpscaleTab = function initUpscaleTab() {
     if (state.upscalerCache.has(key)) return state.upscalerCache.get(key);
 
     setProgress(5, 'Carregando motor neural (TensorFlow.js)...', 'Processamento 100% no seu navegador');
-    await S.loadScriptOnce('/vendor/tfjs/tf.min.js');
+    await S.loadScriptOnce('./vendor/tfjs/tf.min.js');
     if (state.aborted) throw new Error('Cancelado');
 
     setProgress(10, 'Carregando biblioteca UpscalerJS...');
-    await S.loadScriptOnce('/vendor/upscaler/upscaler.min.js');
+    await S.loadScriptOnce('./vendor/upscaler/upscaler.min.js');
     if (state.aborted) throw new Error('Cancelado');
 
     if (!window.Upscaler) {
@@ -630,7 +630,7 @@ window.initUpscaleTab = function initUpscaleTab() {
     const modelConfig = {
       scale: scaleNum,
       modelType: 'layers',
-      path: `/vendor/esrgan-slim/x${scaleNum}/model.json`,
+      path: `./vendor/esrgan-slim/x${scaleNum}/model.json`,
       inputRange: [0, 255],
       outputRange: [0, 255]
     };

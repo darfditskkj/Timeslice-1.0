@@ -100,12 +100,31 @@
     }
     try {
       // Compile once: the page and its render workers instantiate the same module.
+      // On Express, effectcraft_web_bg.wasm is served pre-compressed with Content-Encoding: gzip.
+      // On static hosts (e.g. GitHub Pages), fall back to client-side decompression of .wasm.gz.
       const wasmUrl = new URL("effectcraft_web_bg.wasm", location.href);
+      const wasmGzUrl = new URL("effectcraft_web_bg.wasm.gz", location.href);
       let module;
-      try {
-        module = await WebAssembly.compileStreaming(fetch(wasmUrl));
-      } catch {
-        module = await WebAssembly.compile(await (await fetch(wasmUrl)).arrayBuffer());
+      const wasmRes = await fetch(wasmUrl).catch(() => null);
+      if (wasmRes && wasmRes.ok) {
+        try {
+          module = await WebAssembly.compileStreaming(wasmRes.clone());
+        } catch {
+          module = await WebAssembly.compile(await wasmRes.arrayBuffer());
+        }
+      } else {
+        const statusEl = document.getElementById("status");
+        if (statusEl) statusEl.textContent = "Descompactando EffectCraft…";
+        const gzRes = await fetch(wasmGzUrl);
+        if (!gzRes.ok) {
+          throw new Error(`Não foi possível baixar o módulo do EffectCraft (HTTP ${gzRes.status}).`);
+        }
+        if (typeof DecompressionStream !== "function" || !gzRes.body) {
+          throw new Error("Seu navegador não suporta DecompressionStream('gzip') para abrir o EffectCraft nesta hospedagem estática.");
+        }
+        const decompressedStream = gzRes.body.pipeThrough(new DecompressionStream("gzip"));
+        const wasmBytes = await new Response(decompressedStream).arrayBuffer();
+        module = await WebAssembly.compile(wasmBytes);
       }
       window.effectcraftModule = module;
       await init({ module_or_path: module });

@@ -14,9 +14,9 @@ window.initEffectCraftTab = function initEffectCraftTab() {
   let loaded = false;
 
   function buildSrc(mode) {
-    if (mode === 'webgl') return '/effectcraft/?webgl';
-    if (mode === 'cpu') return '/effectcraft/?cpu';
-    return '/effectcraft/';
+    if (mode === 'webgl') return './effectcraft/?webgl';
+    if (mode === 'cpu') return './effectcraft/?cpu';
+    return './effectcraft/';
   }
 
   function loadEditor(mode = currentMode, { forceReload = false } = {}) {
