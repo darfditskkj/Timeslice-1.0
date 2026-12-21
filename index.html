@@ -10,7 +10,7 @@
   <link rel="preconnect" href="https://fonts.googleapis.com" crossorigin="anonymous">
   <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin="anonymous">
   <link href="https://fonts.googleapis.com/css2?family=IBM+Plex+Mono:wght@400;500&family=Plus+Jakarta+Sans:wght@400;500;600;700&display=swap" rel="stylesheet" crossorigin="anonymous">
-  <link rel="stylesheet" href="./css/studio.css?v=6">
+  <link rel="stylesheet" href="./css/studio.css?v=7">
   <script src="./coi-serviceworker.js"></script>
 </head>
 <body>
@@ -1154,8 +1154,50 @@
       <div class="workspace">
         <div class="panel">
           <p class="info-inline warn hidden" id="dl-server-banner" role="status" style="margin-bottom: 16px;">
-            Modo estático ativo (sem servidor Node.js): links do <strong>Twitter / X</strong> já baixam direto no navegador. YouTube e Instagram ainda precisam do servidor Node.js ativo ou <strong>npm start</strong> local.
+            Modo estático ativo (sem servidor Node.js neste endereço): links do <strong>Twitter / X</strong> já baixam direto no navegador. Para <strong>YouTube e Instagram</strong> sem rodar <strong>npm start</strong> no PC, conecte uma API remota (servidor TimeSlice online ou instância Cobalt) abaixo.
           </p>
+
+          <div class="section-block hidden" id="dl-remote-panel" style="margin-top: 0; margin-bottom: 18px; padding-top: 0; border-top: none;">
+            <div class="block-head" style="margin-bottom: 10px;">
+              <h2 class="block-title">API remota (opcional no modo estático)</h2>
+              <span class="block-sub" id="dl-api-status">Não configurada</span>
+            </div>
+            <div class="dl-url-row">
+              <input
+                type="url"
+                id="dl-api-url-input"
+                class="dl-url-input"
+                placeholder="https://seu-servidor-online.com"
+                autocomplete="off"
+                spellcheck="false"
+                inputmode="url"
+              >
+              <button type="button" class="btn-primary" id="dl-api-save-btn">Conectar</button>
+              <button type="button" class="btn-secondary hidden" id="dl-api-clear-btn">Limpar</button>
+            </div>
+            <div class="field-grid" style="margin-top: 10px;">
+              <div class="field">
+                <label for="dl-api-type-select">Tipo de API</label>
+                <select id="dl-api-type-select">
+                  <option value="auto" selected>Auto-detectar</option>
+                  <option value="timeslice">TimeSlice (server.js)</option>
+                  <option value="cobalt">Cobalt compatível</option>
+                </select>
+              </div>
+              <div class="field">
+                <label for="dl-api-key-input">Chave API (opcional)</label>
+                <input
+                  type="password"
+                  id="dl-api-key-input"
+                  class="dl-url-input"
+                  placeholder="Somente se a API exigir chave"
+                  autocomplete="off"
+                  spellcheck="false"
+                >
+              </div>
+            </div>
+            <p class="side-note" style="margin-top: 8px;">Salvo apenas neste navegador. Também aceita o parâmetro <strong>?api=https://...</strong> na URL para abrir já conectado no celular ou iOS.</p>
+          </div>
 
           <div class="block-head" style="margin-bottom: 10px;">
             <h2 class="block-title">Link do vídeo ou publicação</h2>
@@ -1255,6 +1297,7 @@
             <button type="button" class="btn-primary" id="dl-start-btn" disabled>Cole um link para baixar</button>
             <button type="button" class="btn-danger hidden" id="dl-cancel-btn">Cancelar</button>
             <a href="#" class="btn-success hidden" id="dl-download-btn" download>Baixar arquivo</a>
+            <button type="button" class="btn-secondary hidden" id="dl-share-btn">Salvar / Compartilhar</button>
           </div>
 
           <div class="status-panel" id="dl-status-panel">
@@ -1669,12 +1712,13 @@
   </footer>
 
   <script src="./js/shared.js?v=2"></script>
+  <script src="./js/local-node-shim.js?v=2"></script>
   <script src="./js/tab-timeslice.js?v=2"></script>
   <script src="./js/tab-quality.js?v=2"></script>
-  <script src="./js/tab-converter.js?v=2"></script>
+  <script src="./js/tab-converter.js?v=4"></script>
   <script src="./js/tab-upscale.js?v=2"></script>
   <script src="./js/tab-audio.js?v=2"></script>
-  <script src="./js/tab-downloader.js?v=6"></script>
+  <script src="./js/tab-downloader.js?v=7"></script>
   <script src="./js/tab-effectcraft.js?v=4"></script>
   <script src="./js/tab-photocraft.js?v=1"></script>
   <script src="./js/vocal-dsp.js?v=1"></script>

@@ -398,6 +398,18 @@ app.delete('/api/convert/jobs/:id', (req, res) => {
 
 // --- Downloader API (YouTube, Instagram, Twitter/X via yt-dlp) ---
 
+app.use('/api/download', (req, res, next) => {
+  res.setHeader('Access-Control-Allow-Origin', '*');
+  res.setHeader('Access-Control-Allow-Methods', 'GET,POST,DELETE,OPTIONS');
+  res.setHeader('Access-Control-Allow-Headers', 'Content-Type');
+  res.setHeader('Access-Control-Expose-Headers', 'Content-Disposition, Content-Length');
+  res.setHeader('Cross-Origin-Resource-Policy', 'cross-origin');
+  if (req.method === 'OPTIONS') {
+    return res.status(204).end();
+  }
+  return next();
+});
+
 app.get('/api/download/capabilities', async (_req, res) => {
   try {
     const caps = await getDownloaderCapabilities();
@@ -424,7 +436,7 @@ app.get('/api/download/thumb/:token', (req, res) => {
   }
   res.setHeader('Content-Type', entry.contentType);
   res.setHeader('Content-Length', String(entry.buffer.length));
-  res.setHeader('Cross-Origin-Resource-Policy', 'same-origin');
+  res.setHeader('Cross-Origin-Resource-Policy', 'cross-origin');
   res.setHeader('Cache-Control', 'private, max-age=300');
   res.end(entry.buffer);
 });

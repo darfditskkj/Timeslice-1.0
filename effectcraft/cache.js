@@ -8,7 +8,7 @@ export const EC_SHELL_CACHE = `effectcraft-${EC_SHELL_VERSION}`;
 export const EC_WASM_VERSION = "ec95d7f5e25e484c-gz1";
 export const EC_WASM_CACHE = `effectcraft-wasm-${EC_WASM_VERSION}`;
 
-export const EC_COMPRESSED_BYTES = 32568129;
+export const EC_COMPRESSED_BYTES = 32692092;
 export const EC_UNCOMPRESSED_BYTES = 105697454;
 
 export const EC_SHELL_FILES = [

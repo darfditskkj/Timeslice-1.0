@@ -294,7 +294,11 @@ window.initConverterTab = function initConverterTab() {
         const side = Math.min(256, Math.max(canvas.width, canvas.height));
         const sq = document.createElement('canvas');
         sq.width = side; sq.height = side;
-        sq.getContext('2d').drawImage(canvas, 0, 0, side, side);
+        const sqCtx = sq.getContext('2d');
+        const ratio = Math.min(side / canvas.width, side / canvas.height);
+        const dw = Math.max(1, Math.round(canvas.width * ratio));
+        const dh = Math.max(1, Math.round(canvas.height * ratio));
+        sqCtx.drawImage(canvas, Math.round((side - dw) / 2), Math.round((side - dh) / 2), dw, dh);
         const pngBlob = await new Promise((r) => sq.toBlob(r, 'image/png'));
         blob = S.encodeIcoFromPngBytes(new Uint8Array(await pngBlob.arrayBuffer()), side);
       } else {
@@ -315,27 +319,84 @@ window.initConverterTab = function initConverterTab() {
       if (Number.isFinite(ratio)) updateProgress(Math.min(99, Math.max(12, Math.round(ratio * 100))), 'Convertendo localmente...');
     });
     const outExt = targetFormat === 'aac' ? 'm4a' : targetFormat;
+    const outMimeMap = {
+      mp4: 'video/mp4',
+      mov: 'video/quicktime',
+      mkv: 'video/x-matroska',
+      webm: 'video/webm',
+      avi: 'video/x-msvideo',
+      mp3: 'audio/mpeg',
+      aac: 'audio/mp4',
+      wav: 'audio/wav',
+      flac: 'audio/flac',
+      ogg: 'audio/ogg',
+      opus: 'audio/ogg'
+    };
     ffmpeg.FS('writeFile', 'cv_in.bin', await fetchFile(state.file));
     const args = ['-i', 'cv_in.bin'];
     if (['mp3', 'aac', 'wav', 'flac', 'ogg', 'opus'].includes(targetFormat)) {
-      args.push('-vn', ...(targetFormat === 'wav' ? ['-c:a', 'pcm_s16le'] : targetFormat === 'flac' ? ['-c:a', 'flac'] : ['-c:a', targetFormat === 'mp3' ? 'libmp3lame' : targetFormat === 'ogg' ? 'libvorbis' : targetFormat === 'opus' ? 'libopus' : 'aac', '-b:a', opts.audioBitrate]));
+      args.push('-map', '0:a:0?', '-vn', '-dn', '-sn');
+      if (targetFormat === 'wav') args.push('-c:a', 'pcm_s16le');
+      else if (targetFormat === 'flac') args.push('-c:a', 'flac');
+      else if (targetFormat === 'mp3') args.push('-c:a', 'libmp3lame', '-b:a', opts.audioBitrate);
+      else if (targetFormat === 'ogg') args.push('-c:a', 'libvorbis', '-b:a', opts.audioBitrate);
+      else if (targetFormat === 'opus') args.push('-c:a', 'libopus', '-b:a', opts.audioBitrate);
+      else args.push('-c:a', 'aac', '-profile:a', 'aac_low', '-ar', '48000', '-b:a', opts.audioBitrate, '-movflags', '+faststart');
     } else {
-      args.push('-vf', 'scale=trunc(iw/2)*2:trunc(ih/2)*2', '-c:v', 'libx264', '-preset', 'ultrafast', '-crf', String(opts.crf), '-pix_fmt', 'yuv420p');
-      args.push(...(opts.mute ? ['-an'] : ['-c:a', 'aac', '-b:a', opts.audioBitrate]));
+      args.push('-map', '0:v:0');
+      if (!opts.mute) args.push('-map', '0:a:0?');
+      args.push(
+        '-dn', '-sn',
+        '-vf', 'scale=trunc(iw/2)*2:trunc(ih/2)*2,setsar=1,format=yuv420p',
+        '-vsync', 'cfr',
+        '-c:v', 'libx264',
+        '-preset', 'ultrafast',
+        '-crf', String(opts.crf),
+        '-profile:v', 'high',
+        '-level:v', '4.2',
+        '-pix_fmt', 'yuv420p',
+        '-tag:v', 'avc1',
+        '-colorspace', 'bt709',
+        '-color_primaries', 'bt709',
+        '-color_trc', 'bt709',
+        '-color_range', 'tv',
+        '-video_track_timescale', '90000',
+        '-movflags', '+faststart'
+      );
+      args.push(...(opts.mute ? ['-an'] : ['-c:a', 'aac', '-profile:a', 'aac_low', '-ar', '48000', '-ac', '2', '-b:a', opts.audioBitrate]));
     }
     args.push(`cv_out.${outExt}`);
-    await ffmpeg.run(...args);
-    const data = ffmpeg.FS('readFile', `cv_out.${outExt}`);
-    const blob = new Blob([data.buffer]);
-    state.outputUrl = URL.createObjectURL(blob);
-    const outName = `${S.sanitizeStem(state.file.name)}_convertido.${outExt}`;
-    downloadBtn.href = state.outputUrl;
-    downloadBtn.download = outName;
-    downloadBtn.classList.remove('hidden');
-    updateProgress(100, 'Conversão concluída (local)', S.formatBytes(blob.size), true);
-    S.setAlert(alertBox, 'success', 'Arquivo convertido localmente no navegador.');
-    try { ffmpeg.FS('unlink', 'cv_in.bin'); } catch {}
-    try { ffmpeg.FS('unlink', `cv_out.${outExt}`); } catch {}
+    try {
+      await ffmpeg.run(...args);
+      const data = ffmpeg.FS('readFile', `cv_out.${outExt}`);
+      const blob = new Blob([data], { type: outMimeMap[targetFormat] || 'application/octet-stream' });
+      state.outputUrl = URL.createObjectURL(blob);
+      const outName = `${S.sanitizeStem(state.file.name)}_convertido.${outExt}`;
+      downloadBtn.href = state.outputUrl;
+      downloadBtn.download = outName;
+      downloadBtn.classList.remove('hidden');
+      updateProgress(100, 'Conversão concluída (local)', S.formatBytes(blob.size), true);
+      S.setAlert(alertBox, 'success', 'Arquivo convertido localmente no navegador.');
+    } finally {
+      try { ffmpeg.FS('unlink', 'cv_in.bin'); } catch {}
+      try { ffmpeg.FS('unlink', `cv_out.${outExt}`); } catch {}
+    }
+  }
+
+  function formatConversionSummary(job) {
+    const mi = job.mediaInfo || {};
+    const srcTag = mi.inputCodec
+      ? String(mi.inputCodec).toUpperCase()
+      : (mi.inputFormat ? String(mi.inputFormat).toUpperCase() : '');
+    const dstTag = job.targetFormat ? String(job.targetFormat).toUpperCase() : '';
+    const route = srcTag && dstTag ? `${srcTag} → ${dstTag}` : dstTag;
+    const dims = (mi.width && mi.height) ? `${mi.width}×${mi.height}` : '';
+    const outSize = S.formatBytes(job.outputSize);
+    const inSize = Number.isFinite(job.expectedSize) && job.expectedSize > 0
+      ? S.formatBytes(job.expectedSize)
+      : '';
+    const sizeText = inSize ? `${inSize} → ${outSize}` : outSize;
+    return [route, dims, sizeText].filter(Boolean).join(' · ');
   }
 
   function pollJob(jobId) {
@@ -355,14 +416,24 @@ window.initConverterTab = function initConverterTab() {
           downloadBtn.href = job.downloadUrl;
           downloadBtn.download = job.downloadName;
           downloadBtn.classList.remove('hidden');
-          updateProgress(100, 'Conversão concluída', S.formatBytes(job.outputSize), true);
-          S.setAlert(alertBox, 'success', `Pronto! ${job.downloadName} disponível para download.`);
+          const summary = formatConversionSummary(job);
+          updateProgress(100, 'Conversão concluída', summary, true);
+          S.setAlert(alertBox, 'success', `Pronto! ${job.downloadName} (${summary}) disponível para download.`);
           refreshCaps();
           return;
         }
         if (job.status === 'error') throw new Error(job.error || 'Erro durante a conversão.');
-        const meta = [job.speed ? `Velocidade: ${job.speed}` : '', job.queuePosition > 0 ? `Fila: #${job.queuePosition}` : ''].filter(Boolean).join(' · ');
-        updateProgress(job.progress || 0, job.stage || 'Convertendo...', meta);
+        const convPct = Math.max(0, Math.min(100, Number(job.progress) || 0));
+        const mappedPct = 30 + Math.round(convPct * 0.69);
+        const etaText = Number.isFinite(job.etaSec) && job.etaSec > 0 ? `Restante: ${S.formatDuration(job.etaSec)}` : '';
+        const meta = [
+          `Conversão: ${Math.round(convPct)}%`,
+          job.speed ? `Velocidade: ${job.speed}` : '',
+          etaText,
+          job.queuePosition > 0 ? `Fila: #${job.queuePosition}` : ''
+        ].filter(Boolean).join(' · ');
+        const stageLabel = job.stage || 'Convertendo...';
+        updateProgress(mappedPct, `Etapa 2/2 · ${stageLabel}`, meta);
         pollJob(jobId);
       } catch (err) {
         state.busy = false;
@@ -387,7 +458,7 @@ window.initConverterTab = function initConverterTab() {
     renderFormats();
 
     try {
-      updateProgress(0, 'Iniciando conversão...');
+      updateProgress(0, 'Etapa 1/2 · Preparando envio...');
       const createRes = await fetch('/api/convert/jobs', {
         method: 'POST',
         headers: { 'Content-Type': 'application/json' },
@@ -414,12 +485,15 @@ window.initConverterTab = function initConverterTab() {
       state.jobId = parsed.data.jobId;
       await S.uploadChunks(state.jobId, state.file, parsed.data.chunkSizeBytes || state.chunkSize, {
         isAborted: () => state.aborted,
-        onProgress: (done, total) => updateProgress((done / total) * 100, 'Enviando em blocos seguros...', `${S.formatBytes(done)} / ${S.formatBytes(total)}`)
+        onProgress: (done, total) => {
+          const uploadPct = Math.round((done / total) * 30);
+          updateProgress(uploadPct, 'Etapa 1/2 · Enviando arquivo...', `${S.formatBytes(done)} / ${S.formatBytes(total)} · a conversão começará em seguida`);
+        }
       });
       const startRes = await fetch(`/api/convert/jobs/${state.jobId}/start`, { method: 'POST' });
       const startParsed = await S.readJsonSafe(startRes);
       if (!startRes.ok) throw new Error(S.friendlyHttpError(startRes, startParsed, 'Falha ao iniciar processamento.'));
-      updateProgress(2, 'Processando no servidor...');
+      updateProgress(30, 'Etapa 2/2 · Iniciando conversão no servidor...', 'Envio concluído · aguardando FFmpeg/ImageMagick');
       pollJob(state.jobId);
     } catch (err) {
       state.busy = false;
@@ -454,10 +528,14 @@ window.initConverterTab = function initConverterTab() {
       const res = await fetch('/api/convert/capabilities');
       const parsed = await S.readJsonSafe(res);
       if (res.ok && parsed.data) {
-        engineInfo.textContent = 'Servidor FFmpeg / IM';
+        engineInfo.textContent = parsed.data.mode === 'browser-ephemeral'
+          ? 'Servidor na aba (temporário)'
+          : 'Servidor FFmpeg / IM';
         const q = parsed.data.queue || {};
         queueInfo.textContent = `${(q.activeVideo || 0) + (q.activeImage || 0) + (q.activeAudio || 0)} ativa(s)`;
-        diskInfo.textContent = S.formatBytes(parsed.data.storage && parsed.data.storage.freeBytes);
+        diskInfo.textContent = parsed.data.mode === 'browser-ephemeral'
+          ? 'Memória da aba'
+          : S.formatBytes(parsed.data.storage && parsed.data.storage.freeBytes);
         state.chunkSize = (parsed.data.limits && parsed.data.limits.chunkSizeBytes) || state.chunkSize;
       } else {
         engineInfo.textContent = 'Modo local';

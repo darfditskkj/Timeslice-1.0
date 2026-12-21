@@ -997,7 +997,11 @@ async function runImageJob(job) {
     args[args.length - 1] = `${safeCoder}:${job.inputPath}[0]`;
   }
 
-  args.push('-auto-orient');
+  if ((safeCoder === 'gif' || safeCoder === 'webp') && (job.targetFormat === 'gif' || job.targetFormat === 'webp')) {
+    args.push('-coalesce');
+  }
+
+  args.push('-auto-orient', '-colorspace', 'sRGB');
 
   if (job.options.stripMetadata) {
     args.push('-strip');
@@ -1044,7 +1048,7 @@ async function runImageJob(job) {
   }
 
   if (job.targetFormat === 'jpg') {
-    args.push('-sampling-factor', '4:2:0');
+    args.push('-interlace', 'none', '-sampling-factor', '4:2:0');
   }
 
   args.push(`${outCoder}:${job.outputPath}`);
@@ -1194,7 +1198,7 @@ async function runVideoJob(job) {
   try {
     const res = await runCommandCapture('ffprobe', [
       '-v', 'error',
-      '-show_entries', 'format=duration,format_name:stream=codec_type,codec_name,width,height',
+      '-show_entries', 'format=duration,format_name:stream=index,codec_type,codec_name,width,height:stream_disposition=attached_pic',
       '-of', 'json',
       job.inputPath
     ], job, 45000);
@@ -1204,7 +1208,8 @@ async function runVideoJob(job) {
   }
 
   const streams = Array.isArray(probeJson.streams) ? probeJson.streams : [];
-  const videoStream = streams.find((s) => s.codec_type === 'video');
+  const videoStream = streams.find((s) => s.codec_type === 'video' && !(s.disposition && Number(s.disposition.attached_pic) === 1))
+    || streams.find((s) => s.codec_type === 'video');
   const audioStream = streams.find((s) => s.codec_type === 'audio');
   const formatDuration = Number(probeJson.format && probeJson.format.duration);
   const streamDuration = Number(videoStream && videoStream.duration);
@@ -1262,7 +1267,7 @@ async function runVideoJob(job) {
   job.progress = 1;
   job.updatedAt = Date.now();
 
-  const args = buildFfmpegArgs(job, fmtInfo, Boolean(audioStream), targetDim);
+  const args = buildFfmpegArgs(job, fmtInfo, Boolean(audioStream), targetDim, videoStream, audioStream);
   await runFfmpegWithProgress(job, args, effectiveDuration);
 }
 
@@ -1320,10 +1325,24 @@ function buildUpscaleVideoFilters(upscale, targetDim, fps) {
   return filters;
 }
 
-function buildFfmpegArgs(job, fmtInfo, hasAudio, targetDim = null) {
+function pickH264Level(srcW, srcH, targetDim, resolution) {
+  const resBoxes = { '2160p': 3840, '1440p': 2560, '1080p': 1920, '720p': 1280, '480p': 854 };
+  let maxSide = Math.max(Number(srcW) || 0, Number(srcH) || 0);
+  if (targetDim && targetDim.w && targetDim.h) {
+    maxSide = Math.max(targetDim.w, targetDim.h);
+  } else if (resolution && resBoxes[resolution]) {
+    maxSide = Math.min(maxSide || resBoxes[resolution], resBoxes[resolution]);
+  }
+  return maxSide > 2048 ? '5.1' : '4.2';
+}
+
+function buildFfmpegArgs(job, fmtInfo, hasAudio, targetDim = null, videoStream = null, audioStream = null) {
   const { crf, speed, resolution, fps, codec, audioBitrate, mute, upscale } = job.options;
   const isUpscale = Boolean(upscale && upscale.enabled);
   const preset = VIDEO_PRESET_MAP.get(speed) || 'veryfast';
+  const vMap = videoStream && Number.isInteger(videoStream.index) ? `0:${videoStream.index}` : '0:v:0';
+  const aMap = audioStream && Number.isInteger(audioStream.index) ? `0:${audioStream.index}?` : '0:a:0?';
+
   const base = [
     '-hide_banner',
     '-y',
@@ -1338,13 +1357,13 @@ function buildFfmpegArgs(job, fmtInfo, hasAudio, targetDim = null) {
   }
 
   if (fmtInfo.category === 'audio') {
-    base.push('-vn');
+    base.push('-map', aMap, '-vn', '-dn', '-sn');
     switch (fmtInfo.id) {
       case 'mp3':
         base.push('-c:a', 'libmp3lame', '-b:a', audioBitrate);
         break;
       case 'aac':
-        base.push('-c:a', 'aac', '-b:a', audioBitrate, '-movflags', '+faststart');
+        base.push('-c:a', 'aac', '-profile:a', 'aac_low', '-ar', '48000', '-b:a', audioBitrate, '-movflags', '+faststart');
         break;
       case 'wav':
         base.push('-c:a', 'pcm_s16le');
@@ -1371,7 +1390,7 @@ function buildFfmpegArgs(job, fmtInfo, hasAudio, targetDim = null) {
       filters.push(`fps=${gifFps}`);
       filters.push('scale=720:-2:flags=lanczos');
       filters.push('split[s0][s1];[s0]palettegen=max_colors=128[p];[s1][p]paletteuse=dither=bayer');
-      base.push('-vf', filters.join(','), '-loop', '0', job.outputPath);
+      base.push('-map', vMap, '-dn', '-sn', '-vf', filters.join(','), '-loop', '0', job.outputPath);
       return base;
     }
 
@@ -1381,14 +1400,14 @@ function buildFfmpegArgs(job, fmtInfo, hasAudio, targetDim = null) {
     if (fmtInfo.id === 'webp') {
       if (fps === 'original') filters.push('fps=12');
       if (!scaleExpr) filters.push('scale=960:-2:force_original_aspect_ratio=decrease');
-      base.push('-vf', filters.join(','), '-c:v', 'libwebp_anim', '-lossless', '0', '-compression_level', '4', '-q:v', String(Math.max(30, 100 - crf * 2)), '-loop', '0', '-an', job.outputPath);
+      base.push('-map', vMap, '-dn', '-sn', '-vf', filters.join(','), '-c:v', 'libwebp_anim', '-lossless', '0', '-compression_level', '4', '-q:v', String(Math.max(30, 100 - crf * 2)), '-loop', '0', '-an', job.outputPath);
       return base;
     }
 
     if (fmtInfo.id === 'apng') {
       if (fps === 'original') filters.push('fps=12');
       if (!scaleExpr) filters.push('scale=720:-2:force_original_aspect_ratio=decrease');
-      base.push('-vf', filters.join(','), '-plays', '0', '-f', 'apng', '-an', job.outputPath);
+      base.push('-map', vMap, '-dn', '-sn', '-vf', filters.join(','), '-plays', '0', '-f', 'apng', '-an', job.outputPath);
       return base;
     }
 
@@ -1398,51 +1417,106 @@ function buildFfmpegArgs(job, fmtInfo, hasAudio, targetDim = null) {
     }
   }
 
+  // Square pixels and explicit 8-bit 4:2:0 prevent After Effects, QuickTime, and upload errors.
+  filters.push('setsar=1');
+  if (['mp4', 'mov', 'mkv', 'webm'].includes(fmtInfo.id)) {
+    filters.push('format=yuv420p');
+  }
+
+  const shouldIncludeAudio = hasAudio && !mute;
+  // Drop subtitles, cover art, timecode, and data tracks that break After Effects and uploaders.
+  base.push('-map', vMap);
+  if (shouldIncludeAudio) base.push('-map', aMap);
+  base.push('-dn', '-sn');
+
   if (filters.length > 0) {
     base.push('-vf', filters.join(','));
   }
 
-  const shouldIncludeAudio = hasAudio && !mute;
+  // Force constant frame rate so VFR phone/screen clips import cleanly into After Effects.
+  base.push('-vsync', 'cfr');
+
+  const h264Level = pickH264Level(videoStream && videoStream.width, videoStream && videoStream.height, targetDim, resolution);
 
   switch (fmtInfo.id) {
     case 'mp4':
     case 'mov':
-      base.push('-c:v', 'libx264', '-preset', preset, '-crf', String(crf), '-pix_fmt', 'yuv420p', '-movflags', '+faststart');
-      if (shouldIncludeAudio) base.push('-c:a', 'aac', '-b:a', audioBitrate);
-      else base.push('-an');
+      base.push(
+        '-c:v', 'libx264',
+        '-preset', preset,
+        '-crf', String(crf),
+        '-profile:v', 'high',
+        '-level:v', h264Level,
+        '-pix_fmt', 'yuv420p',
+        '-tag:v', 'avc1',
+        '-colorspace', 'bt709',
+        '-color_primaries', 'bt709',
+        '-color_trc', 'bt709',
+        '-color_range', 'tv',
+        '-video_track_timescale', '90000',
+        '-movflags', '+faststart'
+      );
+      if (shouldIncludeAudio) {
+        base.push('-c:a', 'aac', '-profile:a', 'aac_low', '-b:a', audioBitrate, '-ar', '48000', '-ac', '2');
+      } else {
+        base.push('-an');
+      }
       break;
     case 'mkv':
       if (codec === 'h265') {
-        base.push('-c:v', 'libx265', '-preset', preset, '-crf', String(Math.min(35, crf + 2)), '-pix_fmt', 'yuv420p');
+        base.push(
+          '-c:v', 'libx265',
+          '-preset', preset,
+          '-crf', String(Math.min(35, crf + 2)),
+          '-pix_fmt', 'yuv420p',
+          '-colorspace', 'bt709',
+          '-color_primaries', 'bt709',
+          '-color_trc', 'bt709',
+          '-color_range', 'tv'
+        );
       } else {
-        base.push('-c:v', 'libx264', '-preset', preset, '-crf', String(crf), '-pix_fmt', 'yuv420p');
+        base.push(
+          '-c:v', 'libx264',
+          '-preset', preset,
+          '-crf', String(crf),
+          '-profile:v', 'high',
+          '-level:v', h264Level,
+          '-pix_fmt', 'yuv420p',
+          '-colorspace', 'bt709',
+          '-color_primaries', 'bt709',
+          '-color_trc', 'bt709',
+          '-color_range', 'tv'
+        );
       }
-      if (shouldIncludeAudio) base.push('-c:a', 'aac', '-b:a', audioBitrate);
-      else base.push('-an');
+      if (shouldIncludeAudio) {
+        base.push('-c:a', 'aac', '-profile:a', 'aac_low', '-b:a', audioBitrate, '-ar', '48000', '-ac', '2');
+      } else {
+        base.push('-an');
+      }
       break;
     case 'webm':
       base.push('-c:v', 'libvpx-vp9', '-crf', String(Math.min(40, crf + 8)), '-b:v', '0', '-deadline', 'realtime', '-cpu-used', speed === 'high' ? '2' : '5', '-row-mt', '1', '-pix_fmt', 'yuv420p');
-      if (shouldIncludeAudio) base.push('-c:a', 'libopus', '-b:a', audioBitrate);
+      if (shouldIncludeAudio) base.push('-c:a', 'libopus', '-b:a', audioBitrate, '-ar', '48000', '-ac', '2');
       else base.push('-an');
       break;
     case 'avi':
       base.push('-c:v', 'mpeg4', '-q:v', String(Math.max(2, Math.min(20, Math.round(crf / 2)))));
-      if (shouldIncludeAudio) base.push('-c:a', 'libmp3lame', '-b:a', audioBitrate);
+      if (shouldIncludeAudio) base.push('-c:a', 'libmp3lame', '-b:a', audioBitrate, '-ar', '48000', '-ac', '2');
       else base.push('-an');
       break;
     case 'flv':
       base.push('-c:v', 'flv', '-q:v', String(Math.max(2, Math.min(20, Math.round(crf / 2)))));
-      if (shouldIncludeAudio) base.push('-c:a', 'aac', '-ar', '44100', '-b:a', audioBitrate);
+      if (shouldIncludeAudio) base.push('-c:a', 'aac', '-profile:a', 'aac_low', '-ar', '44100', '-ac', '2', '-b:a', audioBitrate);
       else base.push('-an');
       break;
     case 'wmv':
       base.push('-c:v', 'wmv2', '-q:v', String(Math.max(2, Math.min(20, Math.round(crf / 2)))));
-      if (shouldIncludeAudio) base.push('-c:a', 'wmav2', '-b:a', audioBitrate);
+      if (shouldIncludeAudio) base.push('-c:a', 'wmav2', '-b:a', audioBitrate, '-ar', '48000', '-ac', '2');
       else base.push('-an');
       break;
     case 'ogv':
       base.push('-c:v', 'libtheora', '-q:v', String(Math.max(1, Math.min(10, Math.round((40 - crf) / 3.5)))));
-      if (shouldIncludeAudio) base.push('-c:a', 'libvorbis', '-b:a', audioBitrate);
+      if (shouldIncludeAudio) base.push('-c:a', 'libvorbis', '-b:a', audioBitrate, '-ar', '48000', '-ac', '2');
       else base.push('-an');
       break;
   }
