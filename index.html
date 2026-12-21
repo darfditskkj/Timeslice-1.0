@@ -1054,7 +1054,7 @@
       <div class="workspace">
         <div class="panel">
           <p class="info-inline warn hidden" id="dl-server-banner" role="status" style="margin-bottom: 16px;">
-            Este endereço está em hospedagem estática (como o GitHub Pages), sem servidor Node.js ativo. Para baixar vídeos do YouTube, Instagram ou Twitter / X, abra a versão com servidor Node.js ativo ou execute o projeto localmente com <strong>npm start</strong>.
+            Modo estático ativo (sem servidor Node.js): links do <strong>Twitter / X</strong> já baixam direto no navegador. YouTube e Instagram ainda precisam do servidor Node.js ativo ou <strong>npm start</strong> local.
           </p>
 
           <div class="block-head" style="margin-bottom: 10px;">
@@ -1085,7 +1085,7 @@
           <div class="dl-preview-card" id="dl-preview-card">
             <div class="dl-thumb-wrap" id="dl-thumb-wrap">
               <span id="dl-thumb-placeholder">SEM CAPA</span>
-              <img id="dl-thumb-img" class="hidden" alt="Miniatura do vídeo">
+              <img id="dl-thumb-img" class="hidden" crossorigin="anonymous" alt="Miniatura do vídeo">
             </div>
             <div class="dl-preview-meta">
               <p class="dl-preview-platform" id="dl-preview-platform">—</p>
@@ -1282,7 +1282,7 @@
   <script src="./js/tab-converter.js?v=2"></script>
   <script src="./js/tab-upscale.js?v=2"></script>
   <script src="./js/tab-audio.js?v=2"></script>
-  <script src="./js/tab-downloader.js?v=4"></script>
+  <script src="./js/tab-downloader.js?v=5"></script>
   <script src="./js/tab-effectcraft.js?v=4"></script>
   <script src="./js/app-shell.js?v=3"></script>
 </body>
