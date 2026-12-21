@@ -932,6 +932,7 @@
       }
     }
   </style>
+  <script src="coi-serviceworker.js"></script>
 </head>
 <body>
   <header class="topbar">
@@ -1155,6 +1156,10 @@
             <span class="spec-v">1 MB / parte</span>
           </li>
           <li>
+            <span class="spec-k">Motor ativo</span>
+            <span class="spec-v" id="engine-info">Verificando...</span>
+          </li>
+          <li>
             <span class="spec-k">Fila simultânea</span>
             <span class="spec-v" id="queue-info">0 ativa(s)</span>
           </li>
@@ -1164,7 +1169,7 @@
           </li>
         </ul>
 
-        <p class="side-note">
+        <p class="side-note" id="side-note">
           Os arquivos são enviados em blocos de até 1 MB (com ajuste automático se a rede limitar o tamanho) e gravados diretamente em pasta temporária isolada no servidor, sem carregar gigabytes na RAM. O arquivo original é apagado logo após converter e o resultado expira automaticamente em 10 min após o download (ou 30 min parado).
         </p>
       </aside>
@@ -1230,7 +1235,11 @@
       'gif', 'bmp', 'tif', 'tiff', 'ico', 'jp2', 'j2k', 'tga', 'ppm', 'pgm', 'pbm'
     ]);
 
+    const LOCAL_IMAGE_FORMATS = new Set(['webp', 'png', 'jpg', 'bmp', 'ico']);
+    const LOCAL_VIDEO_UNSUPPORTED = new Set(['apng', 'webp']);
+
     const state = {
+      engine: 'server', // 'server' | 'local'
       mode: 'video',
       selectedFormat: { video: 'mp4', image: 'webp' },
       formats: DEFAULT_FORMATS,
@@ -1238,10 +1247,12 @@
       detectedKind: null,
       detectedExt: null,
       previewUrl: null,
+      outputUrl: null,
       jobId: null,
       abortController: null,
       pollTimer: null,
       busy: false,
+      ffmpegInstance: null,
       localDurationSec: null,
       localWidth: null,
       localHeight: null
@@ -1491,12 +1502,38 @@
       return `${fallback} (HTTP ${res.status})${hint}`;
     }
 
+    function applyLocalModeUI(reason) {
+      state.engine = 'local';
+      const engineEl = document.getElementById('engine-info');
+      const noteEl = document.getElementById('side-note');
+      if (engineEl) engineEl.textContent = 'Navegador local';
+      el.queueInfo.textContent = 'Local (direto)';
+      el.diskInfo.textContent = 'Memória local';
+      if (noteEl) {
+        noteEl.textContent = reason || 'Este endereço está servindo apenas arquivos estáticos (sem o backend Node.js), então as conversões rodam diretamente no navegador (Canvas para imagens e FFmpeg WASM para vídeos). Para arquivos de até 5 GB / 3 h, execute com node server.js.';
+      }
+      if (state.mode === 'image' && !LOCAL_IMAGE_FORMATS.has(state.selectedFormat.image)) {
+        state.selectedFormat.image = 'webp';
+      }
+      if (state.mode === 'video' && LOCAL_VIDEO_UNSUPPORTED.has(state.selectedFormat.video)) {
+        state.selectedFormat.video = 'mp4';
+      }
+      renderFormatGrid();
+      syncDynamicOptions();
+      updateStartButton();
+    }
+
     async function loadCapabilities() {
+      const engineEl = document.getElementById('engine-info');
       try {
-        const res = await fetch('/api/convert/capabilities');
-        if (!res.ok) return;
+        const res = await fetch('/api/convert/capabilities', { cache: 'no-store' });
         const data = await readJsonSafe(res);
-        if (!data) return;
+        if (!res.ok || !data || !data.formats || !data.limits) {
+          applyLocalModeUI();
+          return;
+        }
+        state.engine = 'server';
+        if (engineEl) engineEl.textContent = 'Servidor ativo';
         if (data.formats?.video?.length && data.formats?.image?.length) {
           state.formats = data.formats;
         }
@@ -1511,7 +1548,7 @@
         renderFormatGrid();
         syncDynamicOptions();
       } catch {
-        el.diskInfo.textContent = 'Disponível';
+        applyLocalModeUI();
       }
     }
 
@@ -1559,6 +1596,10 @@
         const btn = document.createElement('button');
         btn.type = 'button';
         btn.className = 'fmt-btn';
+        const unavailableInLocal = state.engine === 'local' && (
+          (mode === 'image' && !LOCAL_IMAGE_FORMATS.has(item.id)) ||
+          (mode === 'video' && LOCAL_VIDEO_UNSUPPORTED.has(item.id))
+        );
         if (item.id === currentSelected) {
           btn.classList.add(mode === 'video' ? 'active-video' : 'active-image');
         }
@@ -1566,7 +1607,10 @@
           btn.classList.add('is-source');
           btn.title = 'Formato igual ao arquivo de entrada';
         }
-        btn.disabled = state.busy;
+        if (unavailableInLocal) {
+          btn.title = 'Disponível no modo servidor (node server.js)';
+        }
+        btn.disabled = state.busy || unavailableInLocal;
         btn.textContent = item.label.replace(' Animado', '');
         btn.addEventListener('click', () => {
           state.selectedFormat[state.mode] = item.id;
@@ -1686,6 +1730,10 @@
       state.localWidth = null;
       state.localHeight = null;
       revokePreview();
+      if (state.outputUrl) {
+        URL.revokeObjectURL(state.outputUrl);
+        state.outputUrl = null;
+      }
       el.fileInput.value = '';
       el.detectedBar.classList.remove('visible');
       el.dropzone.classList.remove('compact');
@@ -1849,17 +1897,306 @@
       updateStartButton();
     }
 
+    function sanitizeStemLocal(name) {
+      const base = String(name || 'arquivo').split(/[\\/]/).pop();
+      const dot = base.lastIndexOf('.');
+      const stem = dot > 0 ? base.slice(0, dot) : base;
+      return stem
+        .normalize('NFD')
+        .replace(/[\u0300-\u036f]/g, '')
+        .replace(/[^a-zA-Z0-9_-]+/g, '_')
+        .replace(/^_+|_+$/g, '')
+        .slice(0, 72) || 'arquivo';
+    }
+
+    function encodeBmpFromImageData(imgData) {
+      const w = imgData.width;
+      const h = imgData.height;
+      const data = imgData.data;
+      const rowSize = w * 4;
+      const pixelSize = rowSize * h;
+      const buf = new ArrayBuffer(54 + pixelSize);
+      const dv = new DataView(buf);
+      dv.setUint8(0, 0x42); dv.setUint8(1, 0x4d); // 'BM'
+      dv.setUint32(2, 54 + pixelSize, true);
+      dv.setUint32(10, 54, true);
+      dv.setUint32(14, 40, true); // BITMAPINFOHEADER
+      dv.setInt32(18, w, true);
+      dv.setInt32(22, h, true); // bottom-up
+      dv.setUint16(26, 1, true);
+      dv.setUint16(28, 32, true);
+      dv.setUint32(34, pixelSize, true);
+      const out = new Uint8Array(buf);
+      for (let y = 0; y < h; y++) {
+        const srcRow = (h - 1 - y) * rowSize;
+        const dstRow = 54 + y * rowSize;
+        for (let x = 0; x < w; x++) {
+          const si = srcRow + x * 4;
+          const di = dstRow + x * 4;
+          out[di] = data[si + 2];     // B
+          out[di + 1] = data[si + 1]; // G
+          out[di + 2] = data[si];     // R
+          out[di + 3] = data[si + 3]; // A
+        }
+      }
+      return new Blob([buf], { type: 'image/bmp' });
+    }
+
+    function encodeIcoFromPngBytes(pngBytes, size) {
+      const header = new Uint8Array(22);
+      const dv = new DataView(header.buffer);
+      dv.setUint16(0, 0, true);
+      dv.setUint16(2, 1, true); // ICO type
+      dv.setUint16(4, 1, true); // 1 image
+      dv.setUint8(6, size >= 256 ? 0 : size);
+      dv.setUint8(7, size >= 256 ? 0 : size);
+      dv.setUint16(10, 1, true);
+      dv.setUint16(12, 32, true);
+      dv.setUint32(14, pngBytes.byteLength, true);
+      dv.setUint32(18, 22, true);
+      return new Blob([header, pngBytes], { type: 'image/x-icon' });
+    }
+
+    async function convertImageLocally(file, targetFormat, options) {
+      updateProgressUI('Processando imagem no navegador...', 25, 'Sem envio para servidor');
+      const img = await new Promise((resolve, reject) => {
+        const url = URL.createObjectURL(file);
+        const im = new Image();
+        im.onload = () => { URL.revokeObjectURL(url); resolve(im); };
+        im.onerror = () => { URL.revokeObjectURL(url); reject(new Error('O navegador não conseguiu abrir este formato de imagem.')); };
+        im.src = url;
+      });
+
+      let targetW = img.naturalWidth;
+      let targetH = img.naturalHeight;
+
+      const sizeMap = { '4k': [3840, 2160], '1440p': [2560, 1440], '1080p': [1920, 1080], '720p': [1280, 720] };
+      if (targetFormat === 'ico') {
+        const side = Math.min(256, Math.max(targetW, targetH));
+        const ratio = side / Math.max(targetW, targetH);
+        targetW = Math.max(1, Math.round(targetW * ratio));
+        targetH = Math.max(1, Math.round(targetH * ratio));
+      } else if (options.resize && sizeMap[options.resize]) {
+        const [dw, dh] = sizeMap[options.resize];
+        const maxL = targetW >= targetH ? dw : dh;
+        const maxS = targetW >= targetH ? dh : dw;
+        const scale = Math.min(1, maxL / targetW, maxS / targetH);
+        targetW = Math.max(1, Math.round(targetW * scale));
+        targetH = Math.max(1, Math.round(targetH * scale));
+      } else if (options.autoFit4k && (Math.max(targetW, targetH) > 3840 || Math.min(targetW, targetH) > 2160)) {
+        const maxL = targetW >= targetH ? 3840 : 2160;
+        const maxS = targetW >= targetH ? 2160 : 3840;
+        const scale = Math.min(1, maxL / targetW, maxS / targetH);
+        targetW = Math.max(1, Math.round(targetW * scale));
+        targetH = Math.max(1, Math.round(targetH * scale));
+      }
+
+      const canvas = document.createElement('canvas');
+      canvas.width = targetW;
+      canvas.height = targetH;
+      const ctx = canvas.getContext('2d');
+      if (targetFormat === 'jpg' || targetFormat === 'bmp') {
+        ctx.fillStyle = '#000000';
+        ctx.fillRect(0, 0, targetW, targetH);
+      }
+      ctx.drawImage(img, 0, 0, targetW, targetH);
+
+      updateProgressUI(`Codificando em ${targetFormat.toUpperCase()}...`, 70, `${targetW}×${targetH} px`);
+
+      let outBlob;
+      const q = Math.max(0.1, Math.min(1, (options.quality || 88) / 100));
+      if (targetFormat === 'png') {
+        outBlob = await new Promise((res) => canvas.toBlob(res, 'image/png'));
+      } else if (targetFormat === 'jpg') {
+        outBlob = await new Promise((res) => canvas.toBlob(res, 'image/jpeg', q));
+      } else if (targetFormat === 'webp') {
+        outBlob = await new Promise((res) => canvas.toBlob(res, 'image/webp', q));
+      } else if (targetFormat === 'bmp') {
+        outBlob = encodeBmpFromImageData(ctx.getImageData(0, 0, targetW, targetH));
+      } else if (targetFormat === 'ico') {
+        const icoSize = Math.max(targetW, targetH);
+        const sq = document.createElement('canvas');
+        sq.width = icoSize;
+        sq.height = icoSize;
+        const sctx = sq.getContext('2d');
+        sctx.drawImage(canvas, Math.floor((icoSize - targetW) / 2), Math.floor((icoSize - targetH) / 2));
+        const pngBlob = await new Promise((res) => sq.toBlob(res, 'image/png'));
+        const pngBytes = new Uint8Array(await pngBlob.arrayBuffer());
+        outBlob = encodeIcoFromPngBytes(pngBytes, icoSize);
+      } else {
+        throw new Error(`O formato ${targetFormat.toUpperCase()} requer o servidor Node.js (node server.js).`);
+      }
+
+      if (!outBlob) throw new Error('Falha ao gerar a imagem convertida no navegador.');
+      return { blob: outBlob, ext: targetFormat };
+    }
+
+    function loadScriptOnce(src) {
+      return new Promise((resolve, reject) => {
+        if (window.FFmpeg) return resolve();
+        const s = document.createElement('script');
+        s.src = src;
+        s.crossOrigin = 'anonymous';
+        s.onload = () => resolve();
+        s.onerror = () => reject(new Error('Não foi possível carregar o motor FFmpeg WebAssembly no navegador.'));
+        document.head.appendChild(s);
+      });
+    }
+
+    async function convertVideoLocally(file, targetFormat, options) {
+      if (file.size > 300 * 1024 * 1024) {
+        throw new Error('No modo local do navegador (sem servidor Node.js), use vídeos menores que 300 MB para evitar travamento da memória.');
+      }
+
+      updateProgressUI('Carregando motor FFmpeg no navegador...', 5, 'Necessário apenas na primeira conversão local');
+      await loadScriptOnce('https://unpkg.com/@ffmpeg/ffmpeg@0.11.6/dist/ffmpeg.min.js');
+
+      if (!state.ffmpegInstance) {
+        const { createFFmpeg } = window.FFmpeg;
+        state.ffmpegInstance = createFFmpeg({
+          log: false,
+          corePath: 'https://unpkg.com/@ffmpeg/core@0.11.0/dist/ffmpeg-core.js'
+        });
+      }
+
+      const ff = state.ffmpegInstance;
+      if (!ff.isLoaded()) {
+        await ff.load();
+      }
+
+      ff.setProgress(({ ratio }) => {
+        const pct = Math.min(99, Math.max(10, Math.round((ratio || 0) * 100)));
+        updateProgressUI(`Convertendo localmente para ${targetFormat.toUpperCase()}...`, pct, 'Processado na memória do navegador');
+      });
+
+      const { fetchFile } = window.FFmpeg;
+      const inName = 'conv_in.bin';
+      const outExt = targetFormat === 'aac' ? 'm4a' : targetFormat;
+      const outName = `conv_out.${outExt}`;
+
+      updateProgressUI('Lendo vídeo para a memória local...', 8, formatBytes(file.size));
+      ff.FS('writeFile', inName, await fetchFile(file));
+
+      const args = ['-i', inName];
+      const crf = String(options.crf || 23);
+      const audioBr = options.audioBitrate || '192k';
+      const isAudioOnly = ['mp3', 'aac', 'wav', 'flac', 'ogg', 'opus'].includes(targetFormat);
+      const scaleMap = {
+        '2160p': 'scale=3840:2160:force_original_aspect_ratio=decrease:force_divisible_by=2',
+        '1440p': 'scale=2560:1440:force_original_aspect_ratio=decrease:force_divisible_by=2',
+        '1080p': 'scale=1920:1080:force_original_aspect_ratio=decrease:force_divisible_by=2',
+        '720p': 'scale=1280:720:force_original_aspect_ratio=decrease:force_divisible_by=2',
+        '480p': 'scale=854:480:force_original_aspect_ratio=decrease:force_divisible_by=2'
+      };
+
+      if (isAudioOnly) {
+        args.push('-vn');
+        if (targetFormat === 'mp3') args.push('-c:a', 'libmp3lame', '-b:a', audioBr);
+        else if (targetFormat === 'aac') args.push('-c:a', 'aac', '-b:a', audioBr);
+        else if (targetFormat === 'wav') args.push('-c:a', 'pcm_s16le');
+        else if (targetFormat === 'flac') args.push('-c:a', 'flac');
+        else if (targetFormat === 'ogg') args.push('-c:a', 'libvorbis', '-b:a', audioBr);
+        else if (targetFormat === 'opus') args.push('-c:a', 'libopus', '-b:a', audioBr);
+      } else if (targetFormat === 'gif') {
+        const gfps = options.fps && options.fps !== 'original' ? Math.min(15, Number(options.fps)) : 10;
+        args.push('-vf', `fps=${gfps},scale=480:-2:flags=lanczos`, '-loop', '0');
+      } else {
+        const vf = [];
+        if (options.resolution && scaleMap[options.resolution]) vf.push(scaleMap[options.resolution]);
+        else vf.push('scale=trunc(iw/2)*2:trunc(ih/2)*2');
+        if (options.fps && options.fps !== 'original') vf.push(`fps=${options.fps}`);
+        args.push('-vf', vf.join(','));
+
+        if (targetFormat === 'mp4' || targetFormat === 'mov') {
+          args.push('-c:v', 'libx264', '-preset', 'ultrafast', '-crf', crf, '-pix_fmt', 'yuv420p', '-movflags', '+faststart');
+          args.push(...(options.mute ? ['-an'] : ['-c:a', 'aac', '-b:a', audioBr]));
+        } else if (targetFormat === 'mkv') {
+          args.push('-c:v', 'libx264', '-preset', 'ultrafast', '-crf', crf, '-pix_fmt', 'yuv420p');
+          args.push(...(options.mute ? ['-an'] : ['-c:a', 'aac', '-b:a', audioBr]));
+        } else if (targetFormat === 'webm') {
+          args.push('-c:v', 'libvpx', '-crf', crf, '-b:v', '1M');
+          args.push(...(options.mute ? ['-an'] : ['-c:a', 'libvorbis', '-b:a', audioBr]));
+        } else if (targetFormat === 'avi') {
+          args.push('-c:v', 'mpeg4', '-q:v', String(Math.max(2, Math.min(20, Math.round(Number(crf) / 2)))));
+          args.push(...(options.mute ? ['-an'] : ['-c:a', 'libmp3lame', '-b:a', audioBr]));
+        } else if (targetFormat === 'flv') {
+          args.push('-c:v', 'flv', '-q:v', '6');
+          args.push(...(options.mute ? ['-an'] : ['-c:a', 'aac', '-ar', '44100', '-b:a', audioBr]));
+        } else if (targetFormat === 'wmv') {
+          args.push('-c:v', 'wmv2', '-q:v', '6');
+          args.push(...(options.mute ? ['-an'] : ['-c:a', 'wmav2', '-b:a', audioBr]));
+        } else if (targetFormat === 'ogv') {
+          args.push('-c:v', 'libtheora', '-q:v', '6');
+          args.push(...(options.mute ? ['-an'] : ['-c:a', 'libvorbis', '-b:a', audioBr]));
+        }
+      }
+
+      args.push(outName);
+      try {
+        await ff.run(...args);
+        const outData = ff.FS('readFile', outName);
+        const mimeMap = {
+          mp4: 'video/mp4', mov: 'video/quicktime', mkv: 'video/x-matroska', webm: 'video/webm',
+          avi: 'video/x-msvideo', flv: 'video/x-flv', wmv: 'video/x-ms-wmv', ogv: 'video/ogg',
+          gif: 'image/gif', mp3: 'audio/mpeg', aac: 'audio/mp4', wav: 'audio/wav',
+          flac: 'audio/flac', ogg: 'audio/ogg', opus: 'audio/opus'
+        };
+        return { blob: new Blob([outData.buffer], { type: mimeMap[targetFormat] || 'application/octet-stream' }), ext: outExt };
+      } finally {
+        try { ff.FS('unlink', inName); } catch {}
+        try { ff.FS('unlink', outName); } catch {}
+      }
+    }
+
+    async function runLocalConversion() {
+      const targetFormat = state.selectedFormat[state.mode];
+      const options = collectOptions();
+      const result = state.mode === 'image'
+        ? await convertImageLocally(state.file, targetFormat, options)
+        : await convertVideoLocally(state.file, targetFormat, options);
+
+      if (state.outputUrl) URL.revokeObjectURL(state.outputUrl);
+      state.outputUrl = URL.createObjectURL(result.blob);
+      const downloadName = `${sanitizeStemLocal(state.file.name)}_convertido.${result.ext}`;
+      const diff = state.file.size > 0
+        ? (((result.blob.size - state.file.size) / state.file.size) * 100).toFixed(1)
+        : null;
+      const deltaText = diff === null ? '' : (Number(diff) < 0 ? ` (${Math.abs(Number(diff))}% menor)` : ` (+${diff}%)`);
+
+      updateProgressUI(
+        'Conversão concluída no navegador',
+        100,
+        `Saída: ${formatBytes(result.blob.size)}${deltaText} · processado localmente`,
+        true
+      );
+      el.downloadBtn.href = state.outputUrl;
+      el.downloadBtn.download = downloadName;
+      el.downloadBtn.classList.remove('hidden');
+      el.deleteOutputBtn.classList.remove('hidden');
+      showAlert('success', `Pronto: ${downloadName} convertido localmente no navegador e pronto para download.`);
+    }
+
     async function startConversion() {
       if (!state.file || state.busy) return;
       clearAlert();
       el.downloadBtn.classList.add('hidden');
       el.deleteOutputBtn.classList.add('hidden');
+      if (state.outputUrl) {
+        URL.revokeObjectURL(state.outputUrl);
+        state.outputUrl = null;
+      }
       setBusy(true);
 
       const abortController = new AbortController();
       state.abortController = abortController;
 
       try {
+        if (state.engine === 'local') {
+          await runLocalConversion();
+          setBusy(false);
+          return;
+        }
+
         updateProgressUI('Criando área temporária...', 0, 'Verificando espaço livre e limites');
 
         const createRes = await fetch('/api/convert/jobs', {
@@ -1876,6 +2213,15 @@
         });
 
         const createData = await readJsonSafe(createRes);
+
+        // If static hosting rejects POST with 405 or returns 404/HTML, switch seamlessly to browser-local engine
+        if (createRes.status === 405 || createRes.status === 404 || (!createData && !createRes.ok)) {
+          applyLocalModeUI('Backend Node.js indisponível neste endereço (HTTP ' + createRes.status + '). Convertendo diretamente no navegador.');
+          await runLocalConversion();
+          setBusy(false);
+          return;
+        }
+
         if (!createRes.ok || !createData?.jobId) {
           throw new Error(createData?.error || friendlyHttpError(createRes, 'Não foi possível iniciar a conversão.'));
         }
@@ -2060,13 +2406,18 @@
     }
 
     async function deleteCompletedOutput() {
-      if (!state.jobId) return;
-      const id = state.jobId;
-      state.jobId = null;
-      try {
-        await fetch(`/api/convert/jobs/${id}`, { method: 'DELETE' });
-      } catch {
-        // ignore
+      if (state.outputUrl) {
+        URL.revokeObjectURL(state.outputUrl);
+        state.outputUrl = null;
+      }
+      if (state.jobId) {
+        const id = state.jobId;
+        state.jobId = null;
+        try {
+          await fetch(`/api/convert/jobs/${id}`, { method: 'DELETE' });
+        } catch {
+          // ignore
+        }
       }
       el.downloadBtn.classList.add('hidden');
       el.deleteOutputBtn.classList.add('hidden');
