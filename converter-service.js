@@ -661,28 +661,36 @@ async function runVideoJob(job) {
   const streams = Array.isArray(probeJson.streams) ? probeJson.streams : [];
   const videoStream = streams.find((s) => s.codec_type === 'video');
   const audioStream = streams.find((s) => s.codec_type === 'audio');
-  const durationSec = Number(probeJson.format && probeJson.format.duration);
+  const formatDuration = Number(probeJson.format && probeJson.format.duration);
+  const streamDuration = Number(videoStream && videoStream.duration);
+  const durationSec = Number.isFinite(formatDuration) && formatDuration > 0
+    ? formatDuration
+    : (Number.isFinite(streamDuration) && streamDuration > 0 ? streamDuration : NaN);
 
   if (!videoStream) {
     throw new Error('Nenhuma trilha de vídeo encontrada neste arquivo.');
   }
 
-  if (!Number.isFinite(durationSec) || durationSec <= 0) {
-    throw new Error('Não foi possível validar a duração do vídeo.');
-  }
+  const fmtInfo = VIDEO_FORMAT_MAP.get(job.targetFormat);
+  const isImageAnimInput = probeJson.format && /gif|webp|image2|png_pipe/.test(String(probeJson.format.format_name || ''));
 
-  if (durationSec > LIMITS.MAX_VIDEO_DURATION_SEC) {
+  if (!Number.isFinite(durationSec) || durationSec <= 0) {
+    if (!isImageAnimInput) {
+      throw new Error('Não foi possível validar a duração do vídeo.');
+    }
+  } else if (durationSec > LIMITS.MAX_VIDEO_DURATION_SEC) {
     const hrs = (durationSec / 3600).toFixed(2).replace('.', ',');
     throw new Error(`O vídeo possui ${hrs} h e ultrapassa o limite máximo permitido de 3 horas.`);
   }
 
-  const fmtInfo = VIDEO_FORMAT_MAP.get(job.targetFormat);
   if (fmtInfo.category === 'audio' && !audioStream) {
     throw new Error('Este vídeo não possui faixa de áudio para extração.');
   }
 
+  const safeDuration = Number.isFinite(durationSec) && durationSec > 0 ? durationSec : 1;
+
   job.mediaInfo = {
-    durationSec,
+    durationSec: Number.isFinite(durationSec) && durationSec > 0 ? durationSec : null,
     width: videoStream.width || null,
     height: videoStream.height || null,
     inputCodec: videoStream.codec_name || null,
@@ -695,7 +703,7 @@ async function runVideoJob(job) {
   job.updatedAt = Date.now();
 
   const args = buildFfmpegArgs(job, fmtInfo, Boolean(audioStream));
-  await runFfmpegWithProgress(job, args, durationSec);
+  await runFfmpegWithProgress(job, args, safeDuration);
 }
 
 function buildFfmpegArgs(job, fmtInfo, hasAudio) {
@@ -762,6 +770,11 @@ function buildFfmpegArgs(job, fmtInfo, hasAudio) {
     if (!scaleExpr) filters.push('scale=720:-2:force_original_aspect_ratio=decrease');
     base.push('-vf', filters.join(','), '-plays', '0', '-f', 'apng', '-an', job.outputPath);
     return base;
+  }
+
+  // Always guarantee even dimensions for yuv420p codecs (prevents crash on odd-sized videos)
+  if (!scaleExpr) {
+    filters.push('scale=trunc(iw/2)*2:trunc(ih/2)*2');
   }
 
   if (filters.length > 0) {

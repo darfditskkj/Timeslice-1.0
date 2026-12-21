@@ -49,6 +49,8 @@ for (const [route, filename] of publicPages.entries()) {
   app.get(route, (_req, res) => {
     if (filename.endsWith('.js')) {
       res.type('application/javascript');
+    } else if (filename.endsWith('.html')) {
+      res.setHeader('Cache-Control', 'no-store');
     }
     res.sendFile(path.join(__dirname, filename));
   });

@@ -4,7 +4,7 @@
   <meta charset="UTF-8">
   <meta name="viewport" content="width=device-width, initial-scale=1.0">
   <title>Conversor Universal — TimeSlice</title>
-  <meta name="description" content="Converta vídeos de até 5 GB e 3 horas ou imagens de até 4K e 400 MB usando arquivos temporários em disco com limpeza automática.">
+  <meta name="description" content="Converta vídeos de até 5 GB e 3 horas ou imagens de até 4K e 400 MB com detecção automática de mídia e limpeza de temporários.">
   <link rel="preconnect" href="https://fonts.googleapis.com" crossorigin="anonymous">
   <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin="anonymous">
   <link href="https://fonts.googleapis.com/css2?family=IBM+Plex+Mono:wght@400;500&family=Plus+Jakarta+Sans:wght@400;600;700&display=swap" rel="stylesheet" crossorigin="anonymous">
@@ -12,21 +12,23 @@
     :root {
       --bg: #09090b;
       --surface: #141417;
-      --surface-elevated: #1b1b20;
+      --surface-elevated: #1c1c22;
       --border: #26262b;
-      --border-strong: #383842;
+      --border-strong: #3a3a44;
       --text: #f5f5f7;
       --text-muted: #a1a1aa;
       --text-subtle: #71717a;
       --blue: #0a84ff;
       --blue-hover: #2994ff;
-      --blue-soft: rgba(10, 132, 255, 0.12);
+      --blue-soft: rgba(10, 132, 255, 0.14);
+      --teal: #00f2ea;
+      --teal-soft: rgba(0, 242, 234, 0.1);
       --green: #32d74b;
-      --green-soft: rgba(50, 215, 75, 0.1);
+      --green-soft: rgba(50, 215, 75, 0.12);
       --amber: #f59e0b;
       --amber-soft: rgba(245, 158, 11, 0.1);
       --red: #ff453a;
-      --red-soft: rgba(255, 69, 58, 0.1);
+      --red-soft: rgba(255, 69, 58, 0.12);
       --radius-lg: 18px;
       --radius-md: 12px;
       --radius-sm: 8px;
@@ -74,7 +76,7 @@
       padding: 0 24px;
     }
 
-    /* Top Bar Contract */
+    /* Top Bar */
     .topbar {
       position: sticky;
       top: 0;
@@ -145,9 +147,9 @@
       background: var(--surface-elevated);
     }
 
-    /* Page Header */
+    /* Header */
     .page-head {
-      padding: 44px 0 28px;
+      padding: 40px 0 26px;
     }
 
     .page-kicker {
@@ -158,7 +160,7 @@
 
     .page-head h1 {
       margin: 0 0 12px;
-      font-size: clamp(1.9rem, 3.4vw, 2.65rem);
+      font-size: clamp(1.85rem, 3.2vw, 2.55rem);
       font-weight: 700;
       line-height: 1.15;
       letter-spacing: -0.03em;
@@ -167,15 +169,15 @@
 
     .page-head p {
       margin: 0;
-      max-width: 66ch;
-      font-size: 1rem;
+      max-width: 68ch;
+      font-size: 0.98rem;
       color: var(--text-muted);
     }
 
-    /* Main Workspace Grid */
+    /* Main Grid */
     .workspace {
       display: grid;
-      grid-template-columns: minmax(0, 1.55fr) minmax(300px, 0.85fr);
+      grid-template-columns: minmax(0, 1.6fr) minmax(290px, 0.82fr);
       gap: 24px;
       padding-bottom: 64px;
       align-items: start;
@@ -198,41 +200,7 @@
       gap: 20px;
     }
 
-    /* Segmented mode tabs */
-    .segmented {
-      display: inline-flex;
-      padding: 4px;
-      background: var(--bg);
-      border: 1px solid var(--border);
-      border-radius: 10px;
-      gap: 4px;
-      margin-bottom: 22px;
-    }
-
-    .seg-btn {
-      border: none;
-      background: transparent;
-      color: var(--text-muted);
-      font-family: inherit;
-      font-size: 0.875rem;
-      font-weight: 600;
-      padding: 9px 22px;
-      border-radius: 7px;
-      cursor: pointer;
-      white-space: nowrap;
-      transition: background 180ms var(--ease), color 180ms var(--ease);
-    }
-
-    .seg-btn.active {
-      background: var(--surface-elevated);
-      color: var(--text);
-    }
-
-    .seg-btn:hover:not(.active) {
-      color: var(--text);
-    }
-
-    /* Dropzone */
+    /* Unified Dropzone */
     .dropzone {
       position: relative;
       border: 1px dashed var(--border-strong);
@@ -250,6 +218,15 @@
       background: var(--blue-soft);
     }
 
+    .dropzone.compact {
+      padding: 18px 20px;
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      text-align: left;
+      gap: 16px;
+    }
+
     .dropzone input[type="file"] {
       position: absolute;
       inset: 0;
@@ -260,10 +237,17 @@
     }
 
     .dropzone-icon {
-      width: 36px;
-      height: 36px;
+      width: 34px;
+      height: 34px;
       margin: 0 auto 12px;
       color: var(--blue);
+      flex-shrink: 0;
+    }
+
+    .dropzone.compact .dropzone-icon {
+      width: 24px;
+      height: 24px;
+      margin: 0;
     }
 
     .dropzone-title {
@@ -273,33 +257,79 @@
       margin: 0 0 6px;
     }
 
+    .dropzone.compact .dropzone-title {
+      font-size: 0.9rem;
+      margin: 0 0 2px;
+    }
+
     .dropzone-sub {
-      font-size: 0.85rem;
+      font-size: 0.84rem;
       color: var(--text-muted);
       margin: 0;
     }
 
-    /* Selected File Summary */
-    .file-summary {
-      margin-top: 16px;
-      padding-top: 16px;
-      border-top: 1px solid var(--border);
-      display: none;
-      align-items: center;
-      justify-content: space-between;
-      gap: 16px;
+    .dropzone-copy {
+      min-width: 0;
+      flex: 1;
     }
 
-    .file-summary.visible {
+    /* Detected File Preview Bar */
+    .detected-bar {
+      margin-top: 16px;
+      padding: 16px;
+      background: var(--bg);
+      border: 1px solid var(--border);
+      border-radius: var(--radius-md);
+      display: none;
+      align-items: center;
+      gap: 16px;
+      animation: panelIn 200ms var(--ease);
+    }
+
+    .detected-bar.visible {
       display: flex;
     }
 
-    .file-meta-main {
+    .preview-box {
+      width: 84px;
+      height: 60px;
+      border-radius: 8px;
+      background: var(--surface-elevated);
+      border: 1px solid var(--border);
+      overflow: hidden;
+      flex-shrink: 0;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      color: var(--text-subtle);
+    }
+
+    .preview-box img,
+    .preview-box video {
+      width: 100%;
+      height: 100%;
+      object-fit: cover;
+      display: block;
+    }
+
+    .detected-info {
       min-width: 0;
+      flex: 1;
+    }
+
+    .detected-kind {
+      font-size: 0.78rem;
+      font-weight: 600;
+      margin: 0 0 3px;
+      color: var(--blue);
+    }
+
+    .detected-kind.is-image {
+      color: var(--teal);
     }
 
     .file-name {
-      font-size: 0.92rem;
+      font-size: 0.94rem;
       font-weight: 600;
       color: var(--text);
       margin: 0 0 4px;
@@ -310,7 +340,7 @@
 
     .file-details {
       font-family: var(--font-mono);
-      font-size: 0.78rem;
+      font-size: 0.77rem;
       color: var(--text-muted);
       font-variant-numeric: tabular-nums;
       margin: 0;
@@ -335,14 +365,166 @@
       background: var(--red-soft);
     }
 
-    /* Controls */
-    .form-section {
-      margin-top: 26px;
-      padding-top: 24px;
+    /* Mode Override Header */
+    .mode-bar {
+      margin-top: 24px;
+      padding-top: 22px;
+      border-top: 1px solid var(--border);
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      flex-wrap: wrap;
+      gap: 12px;
+    }
+
+    .mode-bar-label {
+      font-size: 0.86rem;
+      font-weight: 600;
+      color: var(--text);
+    }
+
+    .mode-bar-sub {
+      font-size: 0.8rem;
+      color: var(--text-subtle);
+      margin-left: 8px;
+      font-weight: 400;
+    }
+
+    .segmented {
+      display: inline-flex;
+      padding: 3px;
+      background: var(--bg);
+      border: 1px solid var(--border);
+      border-radius: 9px;
+      gap: 3px;
+    }
+
+    .seg-btn {
+      border: none;
+      background: transparent;
+      color: var(--text-muted);
+      font-family: inherit;
+      font-size: 0.82rem;
+      font-weight: 600;
+      padding: 7px 16px;
+      border-radius: 6px;
+      cursor: pointer;
+      white-space: nowrap;
+      transition: background 180ms var(--ease), color 180ms var(--ease);
+    }
+
+    .seg-btn.active {
+      background: var(--surface-elevated);
+      color: var(--text);
+    }
+
+    .seg-btn:hover:not(.active) {
+      color: var(--text);
+    }
+
+    /* Dynamic Format Selector Grid */
+    .format-section {
+      margin-top: 18px;
+      display: flex;
+      flex-direction: column;
+      gap: 16px;
+      animation: panelIn 200ms var(--ease);
+    }
+
+    .format-group {
+      display: flex;
+      flex-direction: column;
+      gap: 8px;
+    }
+
+    .format-group-title {
+      font-size: 0.78rem;
+      font-weight: 600;
+      color: var(--text-subtle);
+    }
+
+    .format-grid {
+      display: grid;
+      grid-template-columns: repeat(auto-fill, minmax(84px, 1fr));
+      gap: 8px;
+    }
+
+    .fmt-btn {
+      border: 1px solid var(--border);
+      background: var(--bg);
+      color: var(--text-muted);
+      font-family: var(--font-mono);
+      font-size: 0.82rem;
+      font-weight: 500;
+      padding: 10px 8px;
+      min-height: 40px;
+      border-radius: var(--radius-sm);
+      cursor: pointer;
+      text-align: center;
+      white-space: nowrap;
+      transition: border-color 150ms var(--ease), background 150ms var(--ease), color 150ms var(--ease);
+    }
+
+    .fmt-btn:hover {
+      border-color: var(--border-strong);
+      color: var(--text);
+    }
+
+    .fmt-btn.active-video {
+      border-color: var(--blue);
+      background: var(--blue-soft);
+      color: var(--text);
+      font-weight: 600;
+    }
+
+    .fmt-btn.active-image {
+      border-color: var(--teal);
+      background: var(--teal-soft);
+      color: var(--text);
+      font-weight: 600;
+    }
+
+    .fmt-btn.is-source {
+      border-style: dashed;
+    }
+
+    .fmt-btn:disabled {
+      opacity: 0.5;
+      cursor: not-allowed;
+    }
+
+    .selected-fmt-desc {
+      margin: 0;
+      font-size: 0.86rem;
+      color: var(--text-muted);
+      padding: 10px 14px;
+      border-radius: var(--radius-sm);
+      background: var(--bg);
+      border: 1px solid var(--border);
+    }
+
+    .selected-fmt-desc strong {
+      color: var(--text);
+      font-family: var(--font-mono);
+      font-size: 0.84rem;
+    }
+
+    /* Dynamic Options Area */
+    .options-section {
+      margin-top: 22px;
+      padding-top: 20px;
       border-top: 1px solid var(--border);
       display: flex;
       flex-direction: column;
-      gap: 18px;
+      gap: 16px;
+      animation: panelIn 200ms var(--ease);
+    }
+
+    .options-title {
+      margin: 0;
+      font-size: 0.86rem;
+      font-weight: 600;
+      color: var(--text);
     }
 
     .field-grid {
@@ -361,7 +543,7 @@
       display: flex;
       justify-content: space-between;
       align-items: baseline;
-      font-size: 0.84rem;
+      font-size: 0.83rem;
       color: var(--text-muted);
       font-weight: 600;
     }
@@ -373,8 +555,7 @@
       font-variant-numeric: tabular-nums;
     }
 
-    select,
-    input[type="number"] {
+    select {
       width: 100%;
       padding: 11px 13px;
       min-height: 44px;
@@ -388,8 +569,7 @@
       transition: border-color 180ms var(--ease);
     }
 
-    select:hover,
-    input[type="number"]:hover {
+    select:hover {
       border-color: var(--text-subtle);
     }
 
@@ -400,11 +580,22 @@
       height: 28px;
     }
 
+    .image-accent input[type="range"],
+    .image-accent input[type="checkbox"] {
+      accent-color: var(--teal);
+    }
+
+    .checkbox-stack {
+      display: flex;
+      flex-direction: column;
+      gap: 10px;
+    }
+
     .checkbox-row {
       display: flex;
       align-items: center;
       gap: 10px;
-      font-size: 0.88rem;
+      font-size: 0.87rem;
       color: var(--text-muted);
       cursor: pointer;
       user-select: none;
@@ -415,12 +606,23 @@
       height: 18px;
       accent-color: var(--blue);
       cursor: pointer;
+      flex-shrink: 0;
     }
 
-    .format-hint {
-      font-size: 0.82rem;
-      color: var(--text-subtle);
-      margin: -8px 0 0;
+    .info-inline {
+      margin: 0;
+      font-size: 0.84rem;
+      color: var(--text-muted);
+      background: var(--bg);
+      border: 1px solid var(--border);
+      border-radius: var(--radius-sm);
+      padding: 11px 14px;
+    }
+
+    .info-inline.warn {
+      color: #fcd34d;
+      border-color: rgba(245, 158, 11, 0.35);
+      background: var(--amber-soft);
     }
 
     /* Action Bar */
@@ -453,6 +655,15 @@
     .btn-primary:hover:not(:disabled) {
       background: var(--blue-hover);
       transform: translateY(-1px);
+    }
+
+    .btn-primary.mode-image {
+      background: var(--teal);
+      color: #031918;
+    }
+
+    .btn-primary.mode-image:hover:not(:disabled) {
+      background: #2efaf3;
     }
 
     .btn-primary:disabled {
@@ -507,14 +718,14 @@
       transform: translateY(-1px);
     }
 
-    /* Progress & Results */
+    /* Progress & Alerts */
     .status-panel {
       margin-top: 24px;
-      padding-top: 22px;
+      padding-top: 20px;
       border-top: 1px solid var(--border);
       display: none;
       flex-direction: column;
-      gap: 12px;
+      gap: 10px;
     }
 
     .status-panel.visible {
@@ -554,7 +765,7 @@
       height: 100%;
       width: 0%;
       background: var(--blue);
-      transition: width 220ms var(--ease);
+      transition: width 200ms var(--ease);
     }
 
     .progress-bar.done {
@@ -570,7 +781,7 @@
     }
 
     .alert-box {
-      margin-top: 18px;
+      margin-top: 16px;
       padding: 13px 16px;
       border-radius: var(--radius-sm);
       font-size: 0.88rem;
@@ -593,7 +804,7 @@
       color: #9bf0a8;
     }
 
-    /* Side Info Panel */
+    /* Side Panel */
     .side-title {
       margin: 0;
       font-size: 1rem;
@@ -645,27 +856,6 @@
       border-top: 1px solid var(--border);
     }
 
-    .formats-list {
-      display: flex;
-      flex-direction: column;
-      gap: 10px;
-      padding-top: 14px;
-      border-top: 1px solid var(--border);
-    }
-
-    .formats-group-label {
-      font-size: 0.76rem;
-      color: var(--text-subtle);
-      font-weight: 600;
-    }
-
-    .formats-inline {
-      font-family: var(--font-mono);
-      font-size: 0.78rem;
-      color: var(--text-muted);
-      line-height: 1.7;
-    }
-
     .hidden {
       display: none !important;
     }
@@ -699,6 +889,17 @@
       color: var(--text);
     }
 
+    @keyframes panelIn {
+      from {
+        opacity: 0;
+        transform: translateY(4px);
+      }
+      to {
+        opacity: 1;
+        transform: translateY(0);
+      }
+    }
+
     @media (max-width: 900px) {
       .workspace {
         grid-template-columns: 1fr;
@@ -716,6 +917,10 @@
       .panel-side {
         padding: 20px;
       }
+
+      .detected-bar {
+        flex-wrap: wrap;
+      }
     }
 
     @media (prefers-reduced-motion: reduce) {
@@ -723,6 +928,7 @@
       *::before,
       *::after {
         transition-duration: 0.01ms !important;
+        animation-duration: 0.01ms !important;
       }
     }
   </style>
@@ -742,45 +948,63 @@
 
   <main class="container">
     <section class="page-head">
-      <p class="page-kicker">Conversor com streaming em disco · Limpeza automática de temporários</p>
+      <p class="page-kicker">Detecção automática · Streaming em disco temporário</p>
       <h1>Conversor Universal de Vídeos e Imagens</h1>
       <p>
-        Envio em blocos de 8 MB gravados diretamente em área temporária sem sobrecarregar a memória do navegador. Converta vídeos de até 5 GB (máx. 3 horas) ou imagens de até 4K (máx. 400 MB) com remoção automática após o uso.
+        Envie qualquer vídeo (até 5 GB e 3 horas) ou imagem (até 400 MB e 4K). O conversor reconhece o tipo do arquivo na hora e adapta os formatos e ajustes automaticamente.
       </p>
     </section>
 
     <section class="workspace" aria-label="Área de conversão">
       <div class="panel">
-        <div class="segmented" role="tablist" aria-label="Tipo de mídia">
-          <button type="button" class="seg-btn active" id="tab-video" role="tab" aria-selected="true">Vídeo</button>
-          <button type="button" class="seg-btn" id="tab-image" role="tab" aria-selected="false">Imagem</button>
-        </div>
-
+        <!-- Accepts BOTH videos and images right away -->
         <div class="dropzone" id="dropzone">
-          <input type="file" id="file-input" accept="video/*">
+          <input type="file" id="file-input" accept="video/*,image/*,.mkv,.avi,.mov,.flv,.wmv,.webm,.ogv,.m4v,.ts,.mts,.m2ts,.3gp,.mpg,.mpeg,.vob,.asf,.png,.jpg,.jpeg,.jfif,.webp,.avif,.heic,.heif,.gif,.bmp,.tiff,.tif,.ico,.jp2,.tga,.ppm,.pgm,.pbm">
           <svg class="dropzone-icon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
             <path d="M12 16V4"/>
             <path d="m7 9 5-5 5 5"/>
             <path d="M20 16v3a1 1 0 0 1-1 1H5a1 1 0 0 1-1-1v-3"/>
           </svg>
-          <p class="dropzone-title" id="dropzone-title">Clique ou arraste um vídeo aqui</p>
-          <p class="dropzone-sub" id="dropzone-sub">Limite de 5 GB e duração máxima de 3 horas · envio em blocos sem travar o navegador</p>
+          <div class="dropzone-copy">
+            <p class="dropzone-title" id="dropzone-title">Clique ou arraste um vídeo ou imagem</p>
+            <p class="dropzone-sub" id="dropzone-sub">Reconhecimento automático · vídeo até 5 GB (3 h) · imagem até 400 MB (4K)</p>
+          </div>
         </div>
 
-        <div class="file-summary" id="file-summary">
-          <div class="file-meta-main">
+        <!-- Detected File Bar with Preview -->
+        <div class="detected-bar" id="detected-bar">
+          <div class="preview-box" id="preview-box"></div>
+          <div class="detected-info">
+            <p class="detected-kind" id="detected-kind">Detectado</p>
             <p class="file-name" id="file-name"></p>
             <p class="file-details" id="file-details"></p>
           </div>
           <button type="button" class="btn-link-muted" id="clear-file-btn">Remover</button>
         </div>
 
-        <div class="form-section">
-          <div class="field-grid">
-            <div class="field">
-              <label for="target-format">Formato de saída</label>
-              <select id="target-format"></select>
-            </div>
+        <!-- Mode Selector (updates dynamically on detection, manual override keeps file!) -->
+        <div class="mode-bar">
+          <div>
+            <span class="mode-bar-label">Formato de saída</span>
+            <span class="mode-bar-sub" id="mode-source-hint">Escolha um arquivo ou navegue pelos formatos</span>
+          </div>
+          <div class="segmented" role="tablist" aria-label="Modo de conversão">
+            <button type="button" class="seg-btn active" id="tab-video" role="tab" aria-selected="true">Vídeo</button>
+            <button type="button" class="seg-btn" id="tab-image" role="tab" aria-selected="false">Imagem</button>
+          </div>
+        </div>
+
+        <!-- Dynamic Format Grid (never empty, populated from verified catalog + synced with server) -->
+        <div class="format-section" id="format-section"></div>
+        <p class="selected-fmt-desc" id="selected-fmt-desc"></p>
+
+        <!-- Dynamic VIDEO Options -->
+        <div class="options-section" id="video-options">
+          <h2 class="options-title">Opções para vídeo</h2>
+
+          <p class="info-inline hidden" id="video-lossless-note">Saída de áudio sem perdas — não há ajustes adicionais necessários.</p>
+
+          <div class="field-grid" id="video-main-grid">
             <div class="field" id="video-res-field">
               <label for="video-resolution">Resolução</label>
               <select id="video-resolution">
@@ -792,7 +1016,70 @@
                 <option value="480p">480p</option>
               </select>
             </div>
-            <div class="field hidden" id="image-resize-field">
+            <div class="field" id="video-fps-field">
+              <label for="video-fps">Taxa de quadros (FPS)</label>
+              <select id="video-fps">
+                <option value="original">Original</option>
+                <option value="60">60 fps</option>
+                <option value="30">30 fps</option>
+                <option value="24">24 fps</option>
+                <option value="15">15 fps</option>
+                <option value="12">12 fps</option>
+              </select>
+            </div>
+          </div>
+
+          <div class="field-grid" id="video-quality-grid">
+            <div class="field" id="video-crf-field">
+              <label for="video-crf">
+                <span>Qualidade (CRF menor = melhor)</span>
+                <span class="field-val" id="video-crf-val">23</span>
+              </label>
+              <input type="range" id="video-crf" min="14" max="35" value="23">
+            </div>
+            <div class="field" id="video-speed-field">
+              <label for="video-speed">Prioridade</label>
+              <select id="video-speed">
+                <option value="fast">Rápida (menor carga na CPU)</option>
+                <option value="balanced">Equilibrada</option>
+                <option value="high">Alta qualidade (mais lenta)</option>
+              </select>
+            </div>
+          </div>
+
+          <div class="field-grid" id="video-audio-grid">
+            <div class="field" id="video-audio-field">
+              <label for="video-audio-bitrate">Qualidade do áudio</label>
+              <select id="video-audio-bitrate">
+                <option value="128k">128 kbps</option>
+                <option value="192k" selected>192 kbps</option>
+                <option value="256k">256 kbps</option>
+                <option value="320k">320 kbps</option>
+              </select>
+            </div>
+            <div class="field hidden" id="video-codec-field">
+              <label for="video-codec">Codec de vídeo (MKV)</label>
+              <select id="video-codec">
+                <option value="h264">H.264 (mais rápido)</option>
+                <option value="h265">H.265 / HEVC (menor arquivo)</option>
+              </select>
+            </div>
+          </div>
+
+          <label class="checkbox-row" id="video-mute-wrap">
+            <input type="checkbox" id="video-mute">
+            <span>Remover faixa de áudio do vídeo</span>
+          </label>
+
+          <p class="info-inline hidden" id="video-gif-note">GIF gera saída otimizada em até 720p com paleta de 128 cores e loop infinito.</p>
+        </div>
+
+        <!-- Dynamic IMAGE Options -->
+        <div class="options-section image-accent hidden" id="image-options">
+          <h2 class="options-title">Opções para imagem</h2>
+
+          <div class="field-grid" id="image-main-grid">
+            <div class="field" id="image-resize-field">
               <label for="image-resize">Resolução máxima</label>
               <select id="image-resize">
                 <option value="original">Original (até 4K)</option>
@@ -802,70 +1089,6 @@
                 <option value="720p">720p (1280×720)</option>
               </select>
             </div>
-          </div>
-
-          <p class="format-hint" id="format-hint"></p>
-
-          <!-- Video Controls -->
-          <div id="video-options">
-            <div class="field-grid">
-              <div class="field" id="video-fps-field">
-                <label for="video-fps">Taxa de quadros (FPS)</label>
-                <select id="video-fps">
-                  <option value="original">Original</option>
-                  <option value="60">60 fps</option>
-                  <option value="30">30 fps</option>
-                  <option value="24">24 fps</option>
-                  <option value="15">15 fps</option>
-                  <option value="12">12 fps</option>
-                </select>
-              </div>
-              <div class="field" id="video-speed-field">
-                <label for="video-speed">Prioridade</label>
-                <select id="video-speed">
-                  <option value="fast">Rápida (menor carga na CPU)</option>
-                  <option value="balanced">Equilibrada</option>
-                  <option value="high">Alta qualidade (mais lenta)</option>
-                </select>
-              </div>
-            </div>
-
-            <div class="field-grid" style="margin-top: 16px;">
-              <div class="field" id="video-crf-field">
-                <label for="video-crf">
-                  <span>Qualidade (CRF menor = melhor)</span>
-                  <span class="field-val" id="video-crf-val">23</span>
-                </label>
-                <input type="range" id="video-crf" min="14" max="35" value="23">
-              </div>
-              <div class="field" id="video-audio-field">
-                <label for="video-audio-bitrate">Qualidade do áudio</label>
-                <select id="video-audio-bitrate">
-                  <option value="128k">128 kbps</option>
-                  <option value="192k" selected>192 kbps</option>
-                  <option value="256k">256 kbps</option>
-                  <option value="320k">320 kbps</option>
-                </select>
-              </div>
-            </div>
-
-            <div class="field-grid" style="margin-top: 14px;">
-              <div class="field hidden" id="video-codec-field">
-                <label for="video-codec">Codec de vídeo (MKV)</label>
-                <select id="video-codec">
-                  <option value="h264">H.264 (mais rápido)</option>
-                  <option value="h265">H.265 / HEVC (menor arquivo)</option>
-                </select>
-              </div>
-              <label class="checkbox-row" id="video-mute-wrap" style="padding-top: 6px;">
-                <input type="checkbox" id="video-mute">
-                <span>Remover faixa de áudio</span>
-              </label>
-            </div>
-          </div>
-
-          <!-- Image Controls -->
-          <div id="image-options" class="hidden">
             <div class="field" id="image-quality-field">
               <label for="image-quality">
                 <span>Qualidade de compressão</span>
@@ -873,22 +1096,26 @@
               </label>
               <input type="range" id="image-quality" min="10" max="100" value="88">
             </div>
+          </div>
 
-            <div style="display: flex; flex-direction: column; gap: 10px; margin-top: 16px;">
-              <label class="checkbox-row">
-                <input type="checkbox" id="image-autofit-4k" checked>
-                <span>Redimensionar proporcionalmente se ultrapassar 4K (3840×2160)</span>
-              </label>
-              <label class="checkbox-row">
-                <input type="checkbox" id="image-strip-meta" checked>
-                <span>Remover metadados EXIF para reduzir tamanho e preservar privacidade</span>
-              </label>
-            </div>
+          <p class="info-inline hidden" id="image-ico-note">ICO gera ícone multi-resolução automático (16, 32, 48, 64, 128 e 256 px).</p>
+          <p class="info-inline warn hidden" id="image-alpha-note">Este formato não preserva transparência; áreas transparentes receberão fundo preto.</p>
+          <p class="info-inline warn hidden" id="image-4k-warn"></p>
+
+          <div class="checkbox-stack">
+            <label class="checkbox-row">
+              <input type="checkbox" id="image-autofit-4k" checked>
+              <span>Redimensionar proporcionalmente se ultrapassar 4K (3840×2160)</span>
+            </label>
+            <label class="checkbox-row">
+              <input type="checkbox" id="image-strip-meta" checked>
+              <span>Remover metadados EXIF para reduzir tamanho e proteger privacidade</span>
+            </label>
           </div>
         </div>
 
         <div class="actions">
-          <button type="button" class="btn-primary" id="start-btn" disabled>Enviar e converter</button>
+          <button type="button" class="btn-primary" id="start-btn" disabled>Selecione um arquivo</button>
           <button type="button" class="btn-danger hidden" id="cancel-btn">Cancelar e apagar</button>
           <a href="#" class="btn-success hidden" id="download-btn" download>Baixar arquivo convertido</a>
           <button type="button" class="btn-link-muted hidden" id="delete-output-btn">Apagar temporário agora</button>
@@ -908,46 +1135,37 @@
         <div class="alert-box" id="alert-box" role="alert"></div>
       </div>
 
-      <aside class="panel-side" aria-label="Limites e armazenamento temporário">
+      <aside class="panel-side" aria-label="Limites e status do servidor">
         <h2 class="side-title">Limites e proteção</h2>
         <ul class="spec-list">
           <li>
-            <span class="spec-k">Vídeo máximo</span>
-            <span class="spec-v">5 GB</span>
+            <span class="spec-k">Detecção de mídia</span>
+            <span class="spec-v">Automática</span>
           </li>
           <li>
-            <span class="spec-k">Duração máxima</span>
-            <span class="spec-v">3 horas</span>
+            <span class="spec-k">Vídeo máximo</span>
+            <span class="spec-v">5 GB · 3 horas</span>
           </li>
           <li>
             <span class="spec-k">Imagem máxima</span>
             <span class="spec-v">400 MB · 4K</span>
           </li>
           <li>
-            <span class="spec-k">Tamanho do bloco</span>
-            <span class="spec-v">8 MB / envio</span>
+            <span class="spec-k">Envio em blocos</span>
+            <span class="spec-v">8 MB / parte</span>
           </li>
           <li>
             <span class="spec-k">Fila simultânea</span>
-            <span class="spec-v" id="queue-info">Carregando...</span>
+            <span class="spec-v" id="queue-info">0 ativa(s)</span>
           </li>
           <li>
             <span class="spec-k">Disco temporário livre</span>
-            <span class="spec-v" id="disk-info">Carregando...</span>
+            <span class="spec-v" id="disk-info">—</span>
           </li>
         </ul>
 
-        <div class="formats-list">
-          <span class="formats-group-label">Saídas de vídeo e animação</span>
-          <span class="formats-inline">MP4 · MKV · WEBM · MOV · AVI · FLV · WMV · OGV · GIF · WEBP · APNG</span>
-          <span class="formats-group-label" style="margin-top: 6px;">Extração de áudio</span>
-          <span class="formats-inline">MP3 · AAC (M4A) · WAV · FLAC · OGG · OPUS</span>
-          <span class="formats-group-label" style="margin-top: 6px;">Saídas de imagem</span>
-          <span class="formats-inline">WEBP · PNG · JPG · AVIF · HEIC · GIF · BMP · TIFF · ICO · JP2 · TGA · PPM</span>
-        </div>
-
         <p class="side-note">
-          Os arquivos enviados são gravados diretamente em pasta temporária isolada no servidor, nunca mantidos inteiros na RAM. A entrada é apagada assim que a conversão termina, e a saída expira automaticamente após o download (10 min) ou por inatividade (30 min).
+          Os arquivos são enviados em blocos de 8 MB e gravados diretamente em pasta temporária isolada no servidor, sem carregar gigabytes na RAM. O arquivo original é apagado logo após converter e o resultado expira automaticamente em 10 min após o download (ou 30 min parado).
         </p>
       </aside>
     </section>
@@ -966,10 +1184,60 @@
   </footer>
 
   <script>
+    // Embedded verified catalog so format buttons NEVER render empty even before API responds
+    const DEFAULT_FORMATS = {
+      video: [
+        { id: 'mp4', label: 'MP4', category: 'video', desc: 'H.264 + AAC · máxima compatibilidade em qualquer aparelho' },
+        { id: 'mkv', label: 'MKV', category: 'video', desc: 'H.264 ou H.265 + AAC · contêiner moderno e flexível' },
+        { id: 'webm', label: 'WEBM', category: 'video', desc: 'VP9 + Opus · leve e otimizado para navegadores' },
+        { id: 'mov', label: 'MOV', category: 'video', desc: 'H.264 + AAC · ideal para QuickTime, iPhone e macOS' },
+        { id: 'avi', label: 'AVI', category: 'video', desc: 'MPEG-4 + MP3 · compatível com players clássicos' },
+        { id: 'flv', label: 'FLV', category: 'video', desc: 'Flash Video + AAC' },
+        { id: 'wmv', label: 'WMV', category: 'video', desc: 'Windows Media Video 8 + WMA' },
+        { id: 'ogv', label: 'OGV', category: 'video', desc: 'Theora + Vorbis · formato aberto' },
+        { id: 'gif', label: 'GIF', category: 'animated', desc: 'Animação em loop (até 720p, paleta de 128 cores)' },
+        { id: 'webp', label: 'WEBP', category: 'animated', desc: 'WebP animado em loop com melhor compressão' },
+        { id: 'apng', label: 'APNG', category: 'animated', desc: 'PNG animado sem perdas em loop' },
+        { id: 'mp3', label: 'MP3', category: 'audio', desc: 'Extrai apenas o áudio em MP3 (LAME)' },
+        { id: 'aac', label: 'AAC', category: 'audio', desc: 'Extrai apenas o áudio em AAC (.m4a)' },
+        { id: 'wav', label: 'WAV', category: 'audio', desc: 'Extrai apenas o áudio PCM sem perdas' },
+        { id: 'flac', label: 'FLAC', category: 'audio', desc: 'Extrai apenas o áudio FLAC comprimido sem perdas' },
+        { id: 'ogg', label: 'OGG', category: 'audio', desc: 'Extrai apenas o áudio Vorbis' },
+        { id: 'opus', label: 'OPUS', category: 'audio', desc: 'Extrai apenas o áudio Opus de alta eficiência' }
+      ],
+      image: [
+        { id: 'webp', label: 'WEBP', desc: 'Compacto para web com alta fidelidade e transparência', supportsQuality: true, supportsTransparency: true },
+        { id: 'png', label: 'PNG', desc: 'Sem perdas com suporte total a transparência', supportsQuality: false, supportsTransparency: true },
+        { id: 'jpg', label: 'JPG', desc: 'Compatibilidade universal para fotos (sem transparência)', supportsQuality: true, supportsTransparency: false },
+        { id: 'avif', label: 'AVIF', desc: 'Compressão moderna de última geração', supportsQuality: true, supportsTransparency: true },
+        { id: 'heic', label: 'HEIC', desc: 'Alta eficiência (padrão iOS/macOS)', supportsQuality: true, supportsTransparency: true },
+        { id: 'gif', label: 'GIF', desc: 'Compatível com animações simples', supportsQuality: false, supportsTransparency: true },
+        { id: 'bmp', label: 'BMP', desc: 'Bitmap sem compressão (sem transparência)', supportsQuality: false, supportsTransparency: false },
+        { id: 'tiff', label: 'TIFF', desc: 'Qualidade de arquivo e impressão profissional', supportsQuality: true, supportsTransparency: true },
+        { id: 'ico', label: 'ICO', desc: 'Ícone Windows multi-resolução (16 a 256 px)', supportsQuality: false, supportsTransparency: true },
+        { id: 'jp2', label: 'JP2', desc: 'JPEG 2000 de alta definição', supportsQuality: true, supportsTransparency: true },
+        { id: 'tga', label: 'TGA', desc: 'Texturas e pipelines gráficos', supportsQuality: false, supportsTransparency: true },
+        { id: 'ppm', label: 'PPM', desc: 'Formato bruto portátil RGB (sem transparência)', supportsQuality: false, supportsTransparency: false }
+      ]
+    };
+
+    const VIDEO_EXTENSIONS = new Set([
+      'mp4', 'mkv', 'webm', 'mov', 'avi', 'flv', 'f4v', 'wmv', 'asf',
+      'ogv', 'm4v', 'ts', 'mts', 'm2ts', '3gp', '3g2', 'mpg', 'mpeg', 'vob', 'divx'
+    ]);
+    const IMAGE_EXTENSIONS = new Set([
+      'png', 'jpg', 'jpeg', 'jfif', 'webp', 'avif', 'heic', 'heif',
+      'gif', 'bmp', 'tif', 'tiff', 'ico', 'jp2', 'j2k', 'tga', 'ppm', 'pgm', 'pbm'
+    ]);
+
     const state = {
       mode: 'video',
+      selectedFormat: { video: 'mp4', image: 'webp' },
+      formats: DEFAULT_FORMATS,
       file: null,
-      capabilities: null,
+      detectedKind: null,
+      detectedExt: null,
+      previewUrl: null,
       jobId: null,
       abortController: null,
       pollTimer: null,
@@ -980,40 +1248,52 @@
     };
 
     const el = {
-      tabVideo: document.getElementById('tab-video'),
-      tabImage: document.getElementById('tab-image'),
       dropzone: document.getElementById('dropzone'),
       fileInput: document.getElementById('file-input'),
       dropzoneTitle: document.getElementById('dropzone-title'),
       dropzoneSub: document.getElementById('dropzone-sub'),
-      fileSummary: document.getElementById('file-summary'),
+      detectedBar: document.getElementById('detected-bar'),
+      previewBox: document.getElementById('preview-box'),
+      detectedKind: document.getElementById('detected-kind'),
       fileName: document.getElementById('file-name'),
       fileDetails: document.getElementById('file-details'),
       clearFileBtn: document.getElementById('clear-file-btn'),
-      targetFormat: document.getElementById('target-format'),
-      formatHint: document.getElementById('format-hint'),
+      modeSourceHint: document.getElementById('mode-source-hint'),
+      tabVideo: document.getElementById('tab-video'),
+      tabImage: document.getElementById('tab-image'),
+      formatSection: document.getElementById('format-section'),
+      selectedFmtDesc: document.getElementById('selected-fmt-desc'),
+      videoOptions: document.getElementById('video-options'),
+      videoLosslessNote: document.getElementById('video-lossless-note'),
+      videoMainGrid: document.getElementById('video-main-grid'),
       videoResField: document.getElementById('video-res-field'),
       videoResolution: document.getElementById('video-resolution'),
-      imageResizeField: document.getElementById('image-resize-field'),
-      imageResize: document.getElementById('image-resize'),
-      videoOptions: document.getElementById('video-options'),
-      imageOptions: document.getElementById('image-options'),
       videoFpsField: document.getElementById('video-fps-field'),
       videoFps: document.getElementById('video-fps'),
-      videoSpeedField: document.getElementById('video-speed-field'),
-      videoSpeed: document.getElementById('video-speed'),
+      videoQualityGrid: document.getElementById('video-quality-grid'),
       videoCrfField: document.getElementById('video-crf-field'),
       videoCrf: document.getElementById('video-crf'),
       videoCrfVal: document.getElementById('video-crf-val'),
+      videoSpeedField: document.getElementById('video-speed-field'),
+      videoSpeed: document.getElementById('video-speed'),
+      videoAudioGrid: document.getElementById('video-audio-grid'),
       videoAudioField: document.getElementById('video-audio-field'),
       videoAudioBitrate: document.getElementById('video-audio-bitrate'),
       videoCodecField: document.getElementById('video-codec-field'),
       videoCodec: document.getElementById('video-codec'),
       videoMuteWrap: document.getElementById('video-mute-wrap'),
       videoMute: document.getElementById('video-mute'),
+      videoGifNote: document.getElementById('video-gif-note'),
+      imageOptions: document.getElementById('image-options'),
+      imageMainGrid: document.getElementById('image-main-grid'),
+      imageResizeField: document.getElementById('image-resize-field'),
+      imageResize: document.getElementById('image-resize'),
       imageQualityField: document.getElementById('image-quality-field'),
       imageQuality: document.getElementById('image-quality'),
       imageQualityVal: document.getElementById('image-quality-val'),
+      imageIcoNote: document.getElementById('image-ico-note'),
+      imageAlphaNote: document.getElementById('image-alpha-note'),
+      image4kWarn: document.getElementById('image-4k-warn'),
       imageAutofit4k: document.getElementById('image-autofit-4k'),
       imageStripMeta: document.getElementById('image-strip-meta'),
       startBtn: document.getElementById('start-btn'),
@@ -1063,6 +1343,91 @@
       el.alertBox.textContent = '';
     }
 
+    function revokePreview() {
+      if (state.previewUrl) {
+        URL.revokeObjectURL(state.previewUrl);
+        state.previewUrl = null;
+      }
+      el.previewBox.replaceChildren();
+    }
+
+    // Magic-byte sniffing directly on first 64 bytes (zero RAM cost)
+    async function detectFileMedia(file) {
+      const extMatch = file.name.toLowerCase().match(/\.([a-z0-9]+)$/);
+      const ext = extMatch ? extMatch[1] : '';
+      const mime = (file.type || '').toLowerCase();
+
+      try {
+        const header = new Uint8Array(await file.slice(0, 64).arrayBuffer());
+        const ascii = (start, len) => String.fromCharCode(...header.slice(start, start + len));
+
+        // Images by magic bytes
+        if (header.length >= 8 && header[0] === 0x89 && header[1] === 0x50 && header[2] === 0x4e && header[3] === 0x47) {
+          return { kind: 'image', fmt: 'png' };
+        }
+        if (header.length >= 3 && header[0] === 0xff && header[1] === 0xd8 && header[2] === 0xff) {
+          return { kind: 'image', fmt: 'jpg' };
+        }
+        if (header.length >= 6 && (ascii(0, 6) === 'GIF87a' || ascii(0, 6) === 'GIF89a')) {
+          return { kind: 'image', fmt: 'gif' };
+        }
+        if (header.length >= 12 && ascii(0, 4) === 'RIFF' && ascii(8, 4) === 'WEBP') {
+          return { kind: 'image', fmt: 'webp' };
+        }
+        if (header.length >= 2 && header[0] === 0x42 && header[1] === 0x4d) {
+          return { kind: 'image', fmt: 'bmp' };
+        }
+        if (header.length >= 4 && ((header[0] === 0x49 && header[1] === 0x49 && header[2] === 0x2a && header[3] === 0x00) ||
+            (header[0] === 0x4d && header[1] === 0x4d && header[2] === 0x00 && header[3] === 0x2a))) {
+          return { kind: 'image', fmt: 'tiff' };
+        }
+        if (header.length >= 4 && header[0] === 0x00 && header[1] === 0x00 && header[2] === 0x01 && header[3] === 0x00) {
+          return { kind: 'image', fmt: 'ico' };
+        }
+
+        // ISO BMFF (MP4 / MOV / HEIC / AVIF)
+        if (header.length >= 12 && ascii(4, 4) === 'ftyp') {
+          const brand = ascii(8, 4).toLowerCase();
+          if (brand === 'avif' || brand === 'avis') return { kind: 'image', fmt: 'avif' };
+          if (['heic', 'heix', 'hevc', 'hevx', 'mif1', 'msf1'].includes(brand)) return { kind: 'image', fmt: 'heic' };
+          if (brand === 'qt  ') return { kind: 'video', fmt: 'mov' };
+          return { kind: 'video', fmt: 'mp4' };
+        }
+
+        // Videos by magic bytes
+        if (header.length >= 4 && header[0] === 0x1a && header[1] === 0x45 && header[2] === 0xdf && header[3] === 0xa3) {
+          return { kind: 'video', fmt: ext === 'webm' || mime.includes('webm') ? 'webm' : 'mkv' };
+        }
+        if (header.length >= 12 && ascii(0, 4) === 'RIFF' && ascii(8, 4) === 'AVI ') {
+          return { kind: 'video', fmt: 'avi' };
+        }
+        if (header.length >= 4 && ascii(0, 3) === 'FLV') {
+          return { kind: 'video', fmt: 'flv' };
+        }
+        if (header.length >= 4 && header[0] === 0x30 && header[1] === 0x26 && header[2] === 0xb2 && header[3] === 0x75) {
+          return { kind: 'video', fmt: 'wmv' };
+        }
+        if (header.length >= 4 && ascii(0, 4) === 'OggS') {
+          return { kind: 'video', fmt: 'ogv' };
+        }
+        if (header.length >= 4 && header[0] === 0x00 && header[1] === 0x00 && header[2] === 0x01 && (header[3] === 0xba || header[3] === 0xb3)) {
+          return { kind: 'video', fmt: ext || 'mpg' };
+        }
+      } catch {
+        // Fallback to MIME / extension below
+      }
+
+      if (mime.startsWith('image/') || IMAGE_EXTENSIONS.has(ext)) {
+        const normalized = ext === 'jpeg' || ext === 'jfif' ? 'jpg' : (ext === 'tif' ? 'tiff' : (ext || mime.split('/')[1] || 'imagem'));
+        return { kind: 'image', fmt: normalized };
+      }
+      if (mime.startsWith('video/') || VIDEO_EXTENSIONS.has(ext)) {
+        return { kind: 'video', fmt: ext || mime.split('/')[1] || 'vídeo' };
+      }
+
+      return { kind: null, fmt: ext || 'desconhecido' };
+    }
+
     function updateProgressUI(title, pct, meta, isDone = false) {
       el.statusPanel.classList.add('visible');
       el.statusTitle.textContent = title;
@@ -1073,12 +1438,32 @@
       el.statusMeta.textContent = meta || '';
     }
 
+    function updateStartButton() {
+      if (state.busy) {
+        el.startBtn.disabled = true;
+        el.startBtn.textContent = 'Processando...';
+        return;
+      }
+      const isImage = state.mode === 'image';
+      el.startBtn.classList.toggle('mode-image', isImage);
+      const target = state.selectedFormat[state.mode].toUpperCase();
+      if (!state.file) {
+        el.startBtn.disabled = true;
+        el.startBtn.textContent = 'Selecione um arquivo';
+      } else {
+        el.startBtn.disabled = false;
+        el.startBtn.textContent = `Converter para ${target}`;
+      }
+    }
+
     async function loadCapabilities() {
       try {
         const res = await fetch('/api/convert/capabilities');
         if (!res.ok) return;
         const data = await res.json();
-        state.capabilities = data;
+        if (data.formats?.video?.length && data.formats?.image?.length) {
+          state.formats = data.formats;
+        }
         el.diskInfo.textContent = data.storage && data.storage.freeBytes !== null
           ? formatBytes(data.storage.freeBytes)
           : 'Disponível';
@@ -1087,79 +1472,151 @@
         el.queueInfo.textContent = queued > 0
           ? `${active} ativa(s) · ${queued} na fila`
           : `${active} ativa(s)`;
-        populateFormats();
+        renderFormatGrid();
+        syncDynamicOptions();
       } catch {
-        el.diskInfo.textContent = 'Indisponível';
-        el.queueInfo.textContent = '—';
+        el.diskInfo.textContent = 'Disponível';
       }
     }
 
-    function populateFormats() {
-      if (!state.capabilities) return;
-      const sel = el.targetFormat;
-      const prev = sel.value;
-      sel.replaceChildren();
+    function renderFormatGrid() {
+      const container = el.formatSection;
+      container.replaceChildren();
+      const isVideo = state.mode === 'video';
+      const currentSelected = state.selectedFormat[state.mode];
 
-      if (state.mode === 'video') {
+      if (isVideo) {
         const groups = [
-          { key: 'video', label: 'Formatos de vídeo' },
-          { key: 'animated', label: 'Animação' },
-          { key: 'audio', label: 'Extrair áudio do vídeo' }
+          { key: 'video', label: 'Vídeo' },
+          { key: 'animated', label: 'Animação em loop' },
+          { key: 'audio', label: 'Extrair apenas o áudio' }
         ];
         for (const g of groups) {
-          const items = state.capabilities.formats.video.filter((f) => f.category === g.key);
+          const items = state.formats.video.filter((f) => f.category === g.key);
           if (!items.length) continue;
-          const og = document.createElement('optgroup');
-          og.label = g.label;
-          for (const item of items) {
-            const opt = document.createElement('option');
-            opt.value = item.id;
-            opt.textContent = `${item.label} — ${item.desc}`;
-            og.appendChild(opt);
-          }
-          sel.appendChild(og);
+          container.appendChild(buildGroupElement(g.label, items, currentSelected, 'video'));
         }
-        if ([...sel.options].some((o) => o.value === prev)) sel.value = prev;
-        else sel.value = 'mp4';
       } else {
-        for (const item of state.capabilities.formats.image) {
-          const opt = document.createElement('option');
-          opt.value = item.id;
-          opt.textContent = `${item.label} — ${item.desc}`;
-          sel.appendChild(opt);
-        }
-        if ([...sel.options].some((o) => o.value === prev)) sel.value = prev;
-        else sel.value = 'webp';
+        const webIds = new Set(['webp', 'png', 'jpg', 'avif', 'heic', 'gif']);
+        const webItems = state.formats.image.filter((f) => webIds.has(f.id));
+        const otherItems = state.formats.image.filter((f) => !webIds.has(f.id));
+        container.appendChild(buildGroupElement('Web e fotos', webItems, currentSelected, 'image'));
+        container.appendChild(buildGroupElement('Gráficos e arquivo', otherItems, currentSelected, 'image'));
       }
 
-      syncFormatDependentControls();
+      updateSelectedFormatDescription();
     }
 
-    function syncFormatDependentControls() {
-      if (!state.capabilities) return;
-      const fmtId = el.targetFormat.value;
-      if (state.mode === 'video') {
-        const info = state.capabilities.formats.video.find((f) => f.id === fmtId);
-        el.formatHint.textContent = info ? info.desc : '';
+    function buildGroupElement(label, items, currentSelected, mode) {
+      const wrap = document.createElement('div');
+      wrap.className = 'format-group';
+
+      const title = document.createElement('span');
+      title.className = 'format-group-title';
+      title.textContent = label;
+      wrap.appendChild(title);
+
+      const grid = document.createElement('div');
+      grid.className = 'format-grid';
+
+      for (const item of items) {
+        const btn = document.createElement('button');
+        btn.type = 'button';
+        btn.className = 'fmt-btn';
+        if (item.id === currentSelected) {
+          btn.classList.add(mode === 'video' ? 'active-video' : 'active-image');
+        }
+        if (state.file && state.detectedKind === mode && state.detectedExt === item.id) {
+          btn.classList.add('is-source');
+          btn.title = 'Formato igual ao arquivo de entrada';
+        }
+        btn.disabled = state.busy;
+        btn.textContent = item.label.replace(' Animado', '');
+        btn.addEventListener('click', () => {
+          state.selectedFormat[state.mode] = item.id;
+          renderFormatGrid();
+          syncDynamicOptions();
+          updateStartButton();
+        });
+        grid.appendChild(btn);
+      }
+
+      wrap.appendChild(grid);
+      return wrap;
+    }
+
+    function updateSelectedFormatDescription() {
+      const fmtId = state.selectedFormat[state.mode];
+      const list = state.mode === 'video' ? state.formats.video : state.formats.image;
+      const info = list.find((f) => f.id === fmtId);
+      el.selectedFmtDesc.replaceChildren();
+      if (!info) return;
+      const strong = document.createElement('strong');
+      strong.textContent = info.label;
+      el.selectedFmtDesc.appendChild(strong);
+      el.selectedFmtDesc.appendChild(document.createTextNode(` — ${info.desc}`));
+    }
+
+    function syncDynamicOptions() {
+      const isVideo = state.mode === 'video';
+      el.videoOptions.classList.toggle('hidden', !isVideo);
+      el.imageOptions.classList.toggle('hidden', isVideo);
+
+      if (isVideo) {
+        const fmtId = state.selectedFormat.video;
+        const info = state.formats.video.find((f) => f.id === fmtId);
         const isAudio = info && info.category === 'audio';
         const isAnimated = info && info.category === 'animated';
+        const isLosslessAudio = fmtId === 'wav' || fmtId === 'flac';
+        const supportsSpeed = !isAudio && !isAnimated && ['mp4', 'mov', 'mkv', 'webm'].includes(fmtId);
 
+        el.videoLosslessNote.classList.toggle('hidden', !isLosslessAudio);
+        el.videoMainGrid.classList.toggle('hidden', isAudio);
         el.videoResField.classList.toggle('hidden', isAudio || fmtId === 'gif');
         el.videoFpsField.classList.toggle('hidden', isAudio);
-        el.videoSpeedField.classList.toggle('hidden', isAudio || isAnimated || fmtId === 'avi' || fmtId === 'flv' || fmtId === 'wmv' || fmtId === 'ogv');
+        el.videoQualityGrid.classList.toggle('hidden', isAudio || fmtId === 'apng');
         el.videoCrfField.classList.toggle('hidden', isAudio || fmtId === 'apng');
-        el.videoAudioField.classList.toggle('hidden', isAnimated || fmtId === 'wav' || fmtId === 'flac');
-        el.videoMuteWrap.classList.toggle('hidden', isAudio || isAnimated);
+        el.videoSpeedField.classList.toggle('hidden', !supportsSpeed);
+        el.videoAudioGrid.classList.toggle('hidden', isAnimated || isLosslessAudio);
+        el.videoAudioField.classList.toggle('hidden', isAnimated || isLosslessAudio);
         el.videoCodecField.classList.toggle('hidden', fmtId !== 'mkv');
+        el.videoMuteWrap.classList.toggle('hidden', isAudio || isAnimated);
+        el.videoGifNote.classList.toggle('hidden', fmtId !== 'gif');
+
+        // Keep video-codec visible cleanly when MKV is chosen
+        if (fmtId === 'mkv') {
+          el.videoAudioGrid.classList.remove('hidden');
+        }
       } else {
-        const info = state.capabilities.formats.image.find((f) => f.id === fmtId);
-        el.formatHint.textContent = info ? info.desc : '';
-        el.imageQualityField.classList.toggle('hidden', !(info && info.supportsQuality));
-        el.imageResizeField.classList.toggle('hidden', fmtId === 'ico');
+        const fmtId = state.selectedFormat.image;
+        const info = state.formats.image.find((f) => f.id === fmtId);
+        const supportsQuality = Boolean(info && info.supportsQuality);
+        const supportsAlpha = info ? info.supportsTransparency !== false : true;
+        const isIco = fmtId === 'ico';
+
+        el.imageMainGrid.classList.toggle('hidden', isIco);
+        el.imageResizeField.classList.toggle('hidden', isIco);
+        el.imageQualityField.classList.toggle('hidden', !supportsQuality);
+        el.imageIcoNote.classList.toggle('hidden', !isIco);
+        el.imageAlphaNote.classList.toggle('hidden', supportsAlpha);
+
+        const exceeds4k = state.localWidth && state.localHeight && (
+          Math.max(state.localWidth, state.localHeight) > 3840 ||
+          Math.min(state.localWidth, state.localHeight) > 2160
+        );
+        if (exceeds4k && state.mode === 'image') {
+          el.image4kWarn.textContent = `A imagem possui ${state.localWidth}×${state.localHeight} px (acima de 4K). Mantenha o ajuste automático ativo para caber em 3840×2160.`;
+          el.image4kWarn.classList.remove('hidden');
+        } else {
+          el.image4kWarn.classList.add('hidden');
+        }
       }
+
+      // Sync mute disabling audio bitrate selector
+      el.videoAudioBitrate.disabled = el.videoMute.checked && state.mode === 'video';
     }
 
-    function setMode(mode, resetFile = true) {
+    function setMode(mode) {
       if (state.busy) return;
       state.mode = mode;
       const isVideo = mode === 'video';
@@ -1169,63 +1626,67 @@
       el.tabImage.classList.toggle('active', !isVideo);
       el.tabImage.setAttribute('aria-selected', String(!isVideo));
 
-      el.videoOptions.classList.toggle('hidden', !isVideo);
-      el.videoResField.classList.toggle('hidden', !isVideo);
-      el.imageOptions.classList.toggle('hidden', isVideo);
-      el.imageResizeField.classList.toggle('hidden', isVideo);
+      el.modeSourceHint.textContent = state.file
+        ? (state.detectedKind === mode
+          ? `Detectado automaticamente como ${isVideo ? 'vídeo' : 'imagem'}`
+          : `Modo manual: convertendo como ${isVideo ? 'vídeo' : 'imagem'}`)
+        : (isVideo ? 'Mostrando 17 formatos para vídeo' : 'Mostrando 12 formatos para imagem');
 
-      el.fileInput.accept = isVideo
-        ? 'video/*,.mkv,.avi,.mov,.flv,.wmv,.webm,.ogv,.m4v,.ts,.mts,.3gp'
-        : 'image/*,.png,.jpg,.jpeg,.webp,.avif,.heic,.heif,.gif,.bmp,.tiff,.tif,.ico,.jp2,.tga,.ppm';
+      // Re-trigger subtle transition on dynamic swap
+      el.formatSection.style.animation = 'none';
+      void el.formatSection.offsetWidth;
+      el.formatSection.style.animation = '';
 
-      el.dropzoneTitle.textContent = isVideo
-        ? 'Clique ou arraste um vídeo aqui'
-        : 'Clique ou arraste uma imagem aqui';
-      el.dropzoneSub.textContent = isVideo
-        ? 'Limite de 5 GB e duração máxima de 3 horas · envio em blocos sem travar o navegador'
-        : 'Limite de 400 MB e resolução de até 4K (3840×2160) · ajuste automático opcional';
-
-      if (resetFile) clearFile();
-      populateFormats();
+      renderFormatGrid();
+      syncDynamicOptions();
+      updateStartButton();
     }
 
     function clearFile() {
       state.file = null;
+      state.detectedKind = null;
+      state.detectedExt = null;
       state.localDurationSec = null;
       state.localWidth = null;
       state.localHeight = null;
+      revokePreview();
       el.fileInput.value = '';
-      el.fileSummary.classList.remove('visible');
-      el.startBtn.disabled = true;
+      el.detectedBar.classList.remove('visible');
+      el.dropzone.classList.remove('compact');
+      el.dropzoneTitle.textContent = 'Clique ou arraste um vídeo ou imagem';
+      el.dropzoneSub.textContent = 'Reconhecimento automático · vídeo até 5 GB (3 h) · imagem até 400 MB (4K)';
+      el.modeSourceHint.textContent = state.mode === 'video' ? 'Mostrando 17 formatos para vídeo' : 'Mostrando 12 formatos para imagem';
       el.downloadBtn.classList.add('hidden');
       el.deleteOutputBtn.classList.add('hidden');
       el.statusPanel.classList.remove('visible');
+      el.image4kWarn.classList.add('hidden');
       clearAlert();
+      renderFormatGrid();
+      updateStartButton();
     }
 
-    function handleFileSelected(file) {
+    async function handleFileSelected(file) {
       if (!file || state.busy) return;
       clearAlert();
+      revokePreview();
       el.downloadBtn.classList.add('hidden');
       el.deleteOutputBtn.classList.add('hidden');
       el.statusPanel.classList.remove('visible');
 
-      const nameLower = file.name.toLowerCase();
-      const looksImage = file.type.startsWith('image/') || /\.(png|jpe?g|webp|avif|heic|heif|gif|bmp|tiff?|ico|jp2|tga|ppm)$/.test(nameLower);
-      const looksVideo = file.type.startsWith('video/') || /\.(mp4|mkv|webm|mov|avi|flv|wmv|ogv|m4v|ts|mts|3gp)$/.test(nameLower);
+      const detected = await detectFileMedia(file);
+      state.detectedKind = detected.kind;
+      state.detectedExt = detected.fmt;
 
-      if (looksImage && state.mode !== 'image') {
-        setMode('image', false);
-      } else if (looksVideo && state.mode !== 'video') {
-        setMode('video', false);
+      if (!detected.kind) {
+        showAlert('error', `Formato não reconhecido (${detected.fmt}). Selecione um vídeo ou uma imagem válida.`);
+        return;
       }
 
-      const maxBytes = state.mode === 'video' ? 5 * 1024 * 1024 * 1024 : 400 * 1024 * 1024;
+      const maxBytes = detected.kind === 'video' ? 5 * 1024 * 1024 * 1024 : 400 * 1024 * 1024;
       if (file.size > maxBytes) {
-        showAlert('error', state.mode === 'video'
-          ? `Arquivo acima do limite de 5 GB (${formatBytes(file.size)}).`
+        showAlert('error', detected.kind === 'video'
+          ? `Vídeo acima do limite de 5 GB (${formatBytes(file.size)}).`
           : `Imagem acima do limite de 400 MB (${formatBytes(file.size)}).`);
-        el.startBtn.disabled = true;
         return;
       }
 
@@ -1234,29 +1695,57 @@
       state.localWidth = null;
       state.localHeight = null;
 
-      el.fileName.textContent = file.name;
-      el.fileDetails.textContent = `${formatBytes(file.size)} · ${state.mode === 'video' ? 'Vídeo' : 'Imagem'}`;
-      el.fileSummary.classList.add('visible');
-      el.startBtn.disabled = false;
-
-      if (state.mode === 'video') {
-        probeLocalVideo(file);
-      } else {
-        probeLocalImage(file);
+      // Pick a smart default target format different from input format
+      if (detected.kind === 'video' && state.selectedFormat.video === detected.fmt) {
+        state.selectedFormat.video = detected.fmt === 'mp4' ? 'mkv' : 'mp4';
+      } else if (detected.kind === 'image' && state.selectedFormat.image === detected.fmt) {
+        state.selectedFormat.image = detected.fmt === 'webp' ? 'png' : 'webp';
       }
+
+      setMode(detected.kind);
+
+      el.dropzone.classList.add('compact');
+      el.dropzoneTitle.textContent = 'Trocar arquivo';
+      el.dropzoneSub.textContent = 'Clique ou arraste outro vídeo ou imagem';
+
+      const isImage = detected.kind === 'image';
+      el.detectedKind.textContent = isImage
+        ? `Imagem detectada · ${detected.fmt.toUpperCase()}`
+        : `Vídeo detectado · ${detected.fmt.toUpperCase()}`;
+      el.detectedKind.classList.toggle('is-image', isImage);
+      el.fileName.textContent = file.name;
+      el.fileDetails.textContent = `${formatBytes(file.size)} · lendo detalhes...`;
+      el.detectedBar.classList.add('visible');
+
+      state.previewUrl = URL.createObjectURL(file);
+      if (isImage) {
+        const img = document.createElement('img');
+        img.alt = 'Pré-visualização da imagem';
+        img.src = state.previewUrl;
+        el.previewBox.appendChild(img);
+        probeLocalImage(file, state.previewUrl);
+      } else {
+        const vid = document.createElement('video');
+        vid.muted = true;
+        vid.playsInline = true;
+        vid.preload = 'metadata';
+        vid.src = state.previewUrl;
+        el.previewBox.appendChild(vid);
+        probeLocalVideo(file, state.previewUrl);
+      }
+
+      updateStartButton();
     }
 
-    function probeLocalVideo(file) {
-      const url = URL.createObjectURL(file);
+    function probeLocalVideo(file, url) {
       const v = document.createElement('video');
       v.preload = 'metadata';
       v.muted = true;
       v.onloadedmetadata = () => {
+        if (state.file !== file) return;
         const dur = v.duration;
         const w = v.videoWidth;
         const h = v.videoHeight;
-        URL.revokeObjectURL(url);
-        if (state.file !== file) return;
         state.localDurationSec = Number.isFinite(dur) ? dur : null;
         state.localWidth = w || null;
         state.localHeight = h || null;
@@ -1272,25 +1761,24 @@
         }
       };
       v.onerror = () => {
-        URL.revokeObjectURL(url);
+        if (state.file !== file) return;
+        el.fileDetails.textContent = `${formatBytes(file.size)} · prévia indisponível neste navegador (conversão via servidor funciona normalmente)`;
       };
       v.src = url;
     }
 
-    function probeLocalImage(file) {
-      const url = URL.createObjectURL(file);
+    function probeLocalImage(file, url) {
       const img = new Image();
       img.onload = () => {
-        const w = img.naturalWidth;
-        const h = img.naturalHeight;
-        URL.revokeObjectURL(url);
         if (state.file !== file) return;
-        state.localWidth = w;
-        state.localHeight = h;
-        el.fileDetails.textContent = `${formatBytes(file.size)} · ${w}×${h} px`;
+        state.localWidth = img.naturalWidth;
+        state.localHeight = img.naturalHeight;
+        el.fileDetails.textContent = `${formatBytes(file.size)} · ${img.naturalWidth}×${img.naturalHeight} px`;
+        syncDynamicOptions();
       };
       img.onerror = () => {
-        URL.revokeObjectURL(url);
+        if (state.file !== file) return;
+        el.fileDetails.textContent = `${formatBytes(file.size)} · prévia indisponível neste navegador (conversão via servidor funciona normalmente)`;
       };
       img.src = url;
     }
@@ -1317,12 +1805,12 @@
 
     function setBusy(busy) {
       state.busy = busy;
-      el.startBtn.disabled = busy || !state.file;
       el.cancelBtn.classList.toggle('hidden', !busy);
       el.clearFileBtn.disabled = busy;
       el.tabVideo.disabled = busy;
       el.tabImage.disabled = busy;
-      el.targetFormat.disabled = busy;
+      renderFormatGrid();
+      updateStartButton();
     }
 
     async function startConversion() {
@@ -1345,7 +1833,7 @@
             kind: state.mode,
             filename: state.file.name,
             fileSize: state.file.size,
-            targetFormat: el.targetFormat.value,
+            targetFormat: state.selectedFormat[state.mode],
             options: collectOptions()
           }),
           signal: abortController.signal
@@ -1481,7 +1969,7 @@
           setBusy(false);
           loadCapabilities();
         }
-      }, 900);
+      }, 850);
     }
 
     async function cancelCurrentJob() {
@@ -1496,7 +1984,7 @@
         try {
           await fetch(`/api/convert/jobs/${id}`, { method: 'DELETE' });
         } catch {
-          // ignore cleanup failure
+          // ignore
         }
       }
       el.downloadBtn.classList.add('hidden');
@@ -1525,13 +2013,13 @@
     // Event bindings
     el.tabVideo.addEventListener('click', () => setMode('video'));
     el.tabImage.addEventListener('click', () => setMode('image'));
-    el.targetFormat.addEventListener('change', syncFormatDependentControls);
     el.videoCrf.addEventListener('input', () => {
       el.videoCrfVal.textContent = el.videoCrf.value;
     });
     el.imageQuality.addEventListener('input', () => {
       el.imageQualityVal.textContent = `${el.imageQuality.value}%`;
     });
+    el.videoMute.addEventListener('change', syncDynamicOptions);
     el.fileInput.addEventListener('change', (e) => {
       if (e.target.files && e.target.files[0]) handleFileSelected(e.target.files[0]);
     });
@@ -1558,6 +2046,10 @@
       }
     });
 
+    // Render immediately with verified defaults, then sync live server status
+    renderFormatGrid();
+    syncDynamicOptions();
+    updateStartButton();
     loadCapabilities();
   </script>
 </body>
