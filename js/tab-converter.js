@@ -418,12 +418,15 @@ window.initConverterTab = function initConverterTab() {
     const dstTag = job.targetFormat ? String(job.targetFormat).toUpperCase() : '';
     const route = srcTag && dstTag ? `${srcTag} → ${dstTag}` : dstTag;
     const dims = (mi.width && mi.height) ? `${mi.width}×${mi.height}` : '';
+    const audioTag = typeof mi.hasAudio === 'boolean'
+      ? (mi.hasAudio ? 'Com áudio' : 'Sem áudio no original')
+      : '';
     const outSize = S.formatBytes(job.outputSize);
     const inSize = Number.isFinite(job.expectedSize) && job.expectedSize > 0
       ? S.formatBytes(job.expectedSize)
       : '';
     const sizeText = inSize ? `${inSize} → ${outSize}` : outSize;
-    return [route, dims, sizeText].filter(Boolean).join(' · ');
+    return [route, dims, audioTag, sizeText].filter(Boolean).join(' · ');
   }
 
   function pollJob(jobId) {

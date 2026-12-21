@@ -439,6 +439,84 @@ window.DeviceConverter = (() => {
     });
   }
 
+  function hasBytesAt(buf, offset, pattern) {
+    if (offset < 0 || offset + pattern.length > buf.length) return false;
+    for (let j = 0; j < pattern.length; j++) {
+      if (buf[offset + j] !== pattern[j]) return false;
+    }
+    return true;
+  }
+
+  function containsAscii(buf, text) {
+    const pat = new Uint8Array(text.length);
+    for (let i = 0; i < text.length; i++) pat[i] = text.charCodeAt(i);
+    outer: for (let i = 0; i <= buf.length - pat.length; i++) {
+      if (buf[i] !== pat[0]) continue;
+      for (let j = 1; j < pat.length; j++) {
+        if (buf[i + j] !== pat[j]) continue outer;
+      }
+      return true;
+    }
+    return false;
+  }
+
+  function hasMp4SounHandler(buf) {
+    // Match ISO BMFF hdlr box: 'hdlr' (4) + version/flags (4) + pre_defined (4) + 'soun' (4)
+    const hdlr = [0x68, 0x64, 0x6c, 0x72];
+    const soun = [0x73, 0x6f, 0x75, 0x6e];
+    for (let i = 0; i <= buf.length - 16; i++) {
+      if (buf[i] === 0x68 && hasBytesAt(buf, i, hdlr) && hasBytesAt(buf, i + 12, soun)) {
+        return true;
+      }
+    }
+    return false;
+  }
+
+  function hasMp4MoovBox(buf) {
+    return containsAscii(buf, 'moov');
+  }
+
+  async function detectSourceHasAudio(file, video) {
+    if (video) {
+      if (video.mozHasAudio === true) return 'yes';
+      if (video.audioTracks && video.audioTracks.length > 0) return 'yes';
+    }
+    try {
+      const scanSize = 4 * 1024 * 1024;
+      const head = new Uint8Array(await file.slice(0, Math.min(file.size, scanSize)).arrayBuffer());
+      const tail = file.size > scanSize
+        ? new Uint8Array(await file.slice(Math.max(scanSize, file.size - scanSize), file.size).arrayBuffer())
+        : null;
+
+      // MP4 / MOV / M4V / 3GP
+      const isIsoBmff = head.length >= 12 && hasBytesAt(head, 4, [0x66, 0x74, 0x79, 0x70]);
+      if (isIsoBmff) {
+        if (hasMp4SounHandler(head) || (tail && hasMp4SounHandler(tail))) return 'yes';
+        if (hasMp4MoovBox(head) || (tail && hasMp4MoovBox(tail))) return 'no';
+        return 'unknown';
+      }
+
+      // MKV / WebM (EBML header 1A 45 DF A3)
+      const isEbml = head.length >= 4 && head[0] === 0x1a && head[1] === 0x45 && head[2] === 0xdf && head[3] === 0xa3;
+      if (isEbml) {
+        const markers = ['A_AAC', 'A_OPUS', 'A_VORBIS', 'A_MPEG/', 'A_FLAC', 'A_PCM/', 'A_AC3', 'A_EAC3', 'A_TRUEHD', 'A_DTS'];
+        for (const m of markers) {
+          if (containsAscii(head, m)) return 'yes';
+        }
+        return 'no';
+      }
+
+      // AVI (RIFF....AVI )
+      if (head.length >= 12 && hasBytesAt(head, 0, [0x52, 0x49, 0x46, 0x46]) && hasBytesAt(head, 8, [0x41, 0x56, 0x49, 0x20])) {
+        return containsAscii(head, 'auds') ? 'yes' : 'no';
+      }
+    } catch {
+      // ignore inspection error
+    }
+    if (video && video.mozHasAudio === false) return 'no';
+    return 'unknown';
+  }
+
   async function tryDecodeAndResampleAudio(file, maxSec = null) {
     if (file.size > 180 * 1024 * 1024) {
       return { status: 'too-large', buffer: null };
@@ -453,7 +531,7 @@ window.DeviceConverter = (() => {
       const ab = await file.arrayBuffer();
       decoded = await ctx.decodeAudioData(ab);
     } catch {
-      return { status: 'none', buffer: null };
+      return { status: 'decode-failed', buffer: null };
     } finally {
       try { await ctx.close(); } catch {}
     }
@@ -475,6 +553,73 @@ window.DeviceConverter = (() => {
     src.start(0);
     const rendered = await offline.startRendering();
     return { status: 'ok', buffer: rendered };
+  }
+
+  async function muxOriginalAudioWithFfmpegWasm(gpuVideoBlob, originalFile, targetFormat, opts = {}, onProgress = null, requireAudio = true) {
+    const shared = S();
+    const fmt = String(targetFormat || '').toLowerCase();
+    const isWebm = fmt === 'webm';
+    const outMeta = VIDEO_MIMES[fmt];
+    const br = opts.audioBitrate || '192k';
+    const up = opts.upscale && opts.upscale.enabled ? opts.upscale : null;
+
+    if (onProgress) onProgress(94, 'Juntando áudio original ao vídeo da GPU...', 'FFmpeg WASM (cópia direta do vídeo)');
+    const { ffmpeg, fetchFile } = await shared.ensureFFmpeg((msg) => {
+      if (onProgress) onProgress(94, msg, 'Extraindo e convertendo faixa de áudio');
+    });
+
+    const logs = [];
+    if (typeof ffmpeg.setLogger === 'function') {
+      ffmpeg.setLogger(({ message }) => {
+        if (!message) return;
+        logs.push(message);
+        if (logs.length > 100) logs.shift();
+      });
+    }
+
+    const uid = Math.random().toString(36).slice(2, 8);
+    const inVidName = `mx_v_${uid}.${outMeta.ext}`;
+    const inOrigName = `mx_a_${uid}.${fileExt(originalFile)}`;
+    const outName = `mx_out_${uid}.${outMeta.ext}`;
+
+    try {
+      ffmpeg.FS('writeFile', inVidName, await fetchFile(gpuVideoBlob));
+      ffmpeg.FS('writeFile', inOrigName, await fetchFile(originalFile));
+
+      const args = [
+        '-hide_banner', '-y',
+        '-i', inVidName,
+        '-i', inOrigName,
+        '-map', '0:v:0',
+        '-map', requireAudio ? '1:a:0' : '1:a:0?',
+        '-dn', '-sn',
+        '-c:v', 'copy'
+      ];
+      if (up && up.sampleOnly) {
+        args.push('-t', '5');
+      }
+      if (isWebm) {
+        args.push('-c:a', 'libopus', '-ar', '48000', '-ac', '2', '-b:a', br);
+      } else {
+        args.push('-c:a', 'aac', '-profile:a', 'aac_low', '-ar', '48000', '-ac', '2', '-b:a', br, '-movflags', '+faststart');
+      }
+      args.push('-shortest', outName);
+
+      await ffmpeg.run(...args);
+
+      let outData = null;
+      try { outData = ffmpeg.FS('readFile', outName); } catch { outData = null; }
+      if (!outData || outData.byteLength <= 0) {
+        throw new Error(formatFfmpegFailure(logs, 'Falha ao unir a faixa de áudio original ao vídeo.'));
+      }
+      const hadAudio = requireAudio || logs.some((l) => /Stream #0:1.*Audio:|Audio:/.test(l) && /Output #0/.test(logs.join('\n')));
+      return { blob: new Blob([outData], { type: outMeta.mime }), hasAudio: hadAudio };
+    } finally {
+      if (typeof ffmpeg.setLogger === 'function') ffmpeg.setLogger(() => {});
+      try { ffmpeg.FS('unlink', inVidName); } catch {}
+      try { ffmpeg.FS('unlink', inOrigName); } catch {}
+      try { ffmpeg.FS('unlink', outName); } catch {}
+    }
   }
 
   async function convertVideoWebCodecs(file, targetFormat, opts = {}, onProgress = null, isAborted = null) {
@@ -518,17 +663,33 @@ window.DeviceConverter = (() => {
 
       let audioBuffer = null;
       let audioChoice = null;
+      let needsFfmpegAudioMux = false;
+      let requireFfmpegAudio = false;
+      let hasAudioFinal = false;
+
       if (!opts.mute) {
-        const audioInfo = await tryDecodeAndResampleAudio(file, up && up.sampleOnly ? 5 : null);
-        if (audioInfo.status === 'too-large') {
-          throw Object.assign(new Error('Arquivo grande demais para decodificar áudio na memória do navegador.'), { code: 'AUDIO_TOO_LARGE' });
-        }
-        if (audioInfo.status === 'ok' && audioInfo.buffer) {
-          audioChoice = await pickBestAudioConfig(fmt, opts.audioBitrate || '192k');
-          if (!audioChoice) {
-            throw Object.assign(new Error(`O navegador não suporta codificar áudio ${isWebm ? 'Opus' : 'AAC'} via WebCodecs.`), { code: 'AUDIO_ENCODER_UNSUPPORTED' });
+        const sourceAudioState = await detectSourceHasAudio(file, video);
+        if (sourceAudioState !== 'no') {
+          const audioInfo = await tryDecodeAndResampleAudio(file, up && up.sampleOnly ? 5 : null);
+          if (audioInfo.status === 'ok' && audioInfo.buffer) {
+            audioChoice = await pickBestAudioConfig(fmt, opts.audioBitrate || '192k');
+            if (audioChoice) {
+              audioBuffer = audioInfo.buffer;
+              hasAudioFinal = true;
+            } else {
+              // Browser lacks WebCodecs AudioEncoder for AAC/Opus — remux via FFmpeg WASM later
+              needsFfmpegAudioMux = true;
+              requireFfmpegAudio = sourceAudioState === 'yes';
+            }
+          } else if (sourceAudioState === 'yes' || audioInfo.status === 'too-large') {
+            // Source definitely has audio that AudioContext couldn't decode — remux via FFmpeg WASM after GPU video
+            needsFfmpegAudioMux = true;
+            requireFfmpegAudio = sourceAudioState === 'yes';
+          } else if (sourceAudioState === 'unknown' && audioInfo.status === 'decode-failed') {
+            // Container type unrecognized and decodeAudioData failed — attempt safe remux fallback
+            needsFfmpegAudioMux = true;
+            requireFfmpegAudio = false;
           }
-          audioBuffer = audioInfo.buffer;
         }
       }
 
@@ -565,7 +726,7 @@ window.DeviceConverter = (() => {
       }
 
       const accelLabel = encChoice.hardwareAccelerated ? 'GPU (hardware)' : 'CPU (WebCodecs)';
-      const engineLabel = `WebCodecs ${accelLabel}`;
+      let engineLabel = `WebCodecs ${accelLabel}`;
 
       // Encode audio track first so muxer interleaves timestamps cleanly
       if (audioBuffer && audioEncoder) {
@@ -632,7 +793,8 @@ window.DeviceConverter = (() => {
         frame.close();
 
         if (onProgress && (i === 0 || i === totalFrames - 1 || i % 3 === 0)) {
-          const pct = Math.min(97, 10 + Math.round(((i + 1) / totalFrames) * 87));
+          const maxPct = needsFfmpegAudioMux ? 92 : 97;
+          const pct = Math.min(maxPct, 10 + Math.round(((i + 1) / totalFrames) * (maxPct - 10)));
           const elapsedSec = Math.max(0.05, (performance.now() - startedAt) / 1000);
           const procFps = (i + 1) / elapsedSec;
           const speedRatio = procFps / fps;
@@ -647,14 +809,22 @@ window.DeviceConverter = (() => {
         }
       }
 
-      if (onProgress) onProgress(98, 'Empacotando arquivo final (faststart)...', engineLabel);
+      if (onProgress) onProgress(needsFfmpegAudioMux ? 93 : 98, 'Empacotando arquivo final (faststart)...', engineLabel);
       await videoEncoder.flush();
       if (fatalError) throw fatalError;
       muxer.finalize();
 
-      const blob = new Blob([target.buffer], { type: outMeta.mime });
+      let blob = new Blob([target.buffer], { type: outMeta.mime });
       if (!blob || blob.size <= 0) {
         throw new Error('O arquivo convertido ficou vazio após finalizar o WebCodecs.');
+      }
+
+      // Preserve audio track via FFmpeg WASM (-c:v copy) when WebCodecs couldn't decode/encode audio directly
+      if (needsFfmpegAudioMux && !opts.mute) {
+        const muxRes = await muxOriginalAudioWithFfmpegWasm(blob, file, fmt, opts, onProgress, requireFfmpegAudio);
+        blob = muxRes.blob;
+        hasAudioFinal = muxRes.hasAudio;
+        engineLabel = muxRes.hasAudio ? `WebCodecs ${accelLabel} + Áudio WASM` : engineLabel;
       }
 
       return {
@@ -669,7 +839,7 @@ window.DeviceConverter = (() => {
           targetWidth: targetW,
           targetHeight: targetH,
           inputCodec: fileExt(file).toUpperCase(),
-          hasAudio: Boolean(audioBuffer),
+          hasAudio: hasAudioFinal,
           upscaled: Boolean(up)
         }
       };
