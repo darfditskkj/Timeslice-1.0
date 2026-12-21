@@ -9,7 +9,7 @@ export const LIMITS = {
   MAX_IMAGE_BYTES: 400 * 1024 * 1024,      // 400 MB
   MAX_IMAGE_WIDTH: 3840,                   // 4K UHD width
   MAX_IMAGE_HEIGHT: 2160,                  // 4K UHD height
-  CHUNK_SIZE_BYTES: 2 * 1024 * 1024,       // 2 MB per upload chunk (proxy-safe, low RAM)
+  CHUNK_SIZE_BYTES: 1024 * 1024,           // 1 MB per upload chunk (strict proxy-safe, minimal RAM)
   MAX_SINGLE_CHUNK_BYTES: 16 * 1024 * 1024,
   MIN_FREE_DISK_BUFFER: 256 * 1024 * 1024, // keep at least 256 MB headroom
   UPLOAD_IDLE_TTL_MS: 15 * 60 * 1000,      // 15 min idle upload expiry

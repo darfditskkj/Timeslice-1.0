@@ -50,7 +50,9 @@ for (const [route, filename] of publicPages.entries()) {
     if (filename.endsWith('.js')) {
       res.type('application/javascript');
     } else if (filename.endsWith('.html')) {
-      res.setHeader('Cache-Control', 'no-store');
+      res.setHeader('Cache-Control', 'no-store, no-cache, must-revalidate, proxy-revalidate');
+      res.setHeader('Pragma', 'no-cache');
+      res.setHeader('Expires', '0');
     }
     res.sendFile(path.join(__dirname, filename));
   });
@@ -71,7 +73,7 @@ app.post('/api/convert/jobs', express.json({ limit: '32kb' }), (req, res) => {
   }
 });
 
-app.put('/api/convert/jobs/:id/chunk', (req, res) => {
+function handleChunkUpload(req, res) {
   const job = getJob(req.params.id);
   if (!job) {
     return res.status(404).json({ error: 'Trabalho não encontrado ou expirado.' });
@@ -158,7 +160,10 @@ app.put('/api/convert/jobs/:id/chunk', (req, res) => {
   });
 
   req.pipe(writeStream);
-});
+}
+
+app.put('/api/convert/jobs/:id/chunk', handleChunkUpload);
+app.post('/api/convert/jobs/:id/chunk', handleChunkUpload);
 
 app.post('/api/convert/jobs/:id/start', (req, res) => {
   const job = getJob(req.params.id);

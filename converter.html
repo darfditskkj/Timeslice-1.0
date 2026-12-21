@@ -1152,7 +1152,7 @@
           </li>
           <li>
             <span class="spec-k">Envio em blocos</span>
-            <span class="spec-v">2 MB / parte</span>
+            <span class="spec-v">1 MB / parte</span>
           </li>
           <li>
             <span class="spec-k">Fila simultânea</span>
@@ -1165,7 +1165,7 @@
         </ul>
 
         <p class="side-note">
-          Os arquivos são enviados em blocos de até 2 MB (com ajuste automático se a rede limitar o tamanho) e gravados diretamente em pasta temporária isolada no servidor, sem carregar gigabytes na RAM. O arquivo original é apagado logo após converter e o resultado expira automaticamente em 10 min após o download (ou 30 min parado).
+          Os arquivos são enviados em blocos de até 1 MB (com ajuste automático se a rede limitar o tamanho) e gravados diretamente em pasta temporária isolada no servidor, sem carregar gigabytes na RAM. O arquivo original é apagado logo após converter e o resultado expira automaticamente em 10 min após o download (ou 30 min parado).
         </p>
       </aside>
     </section>
@@ -1468,20 +1468,27 @@
           return null;
         }
       }
+      if (trimmed.toLowerCase().includes('<html') || trimmed.toLowerCase().includes('<title')) {
+        const titleMatch = trimmed.match(/<title[^>]*>([\s\S]*?)<\/title>/i);
+        if (titleMatch && titleMatch[1]) {
+          res._htmlHint = titleMatch[1].replace(/\s+/g, ' ').trim().slice(0, 100);
+        }
+      }
       return null;
     }
 
     function friendlyHttpError(res, fallback) {
+      const hint = res._htmlHint ? ` (${res._htmlHint})` : '';
       if (res.status === 413) {
-        return 'O servidor intermediário recusou o tamanho do bloco (erro 413).';
+        return `O servidor intermediário recusou o tamanho do bloco (HTTP 413)${hint}.`;
       }
       if (res.status === 404) {
-        return 'A API de conversão (/api/convert) não está disponível neste endereço.';
+        return `A API de conversão (/api/convert) não está disponível neste endereço (HTTP 404)${hint}. Verifique se o servidor Node.js está ativo.`;
       }
       if (res.status === 502 || res.status === 503 || res.status === 504) {
-        return 'Servidor temporariamente ocupado ou reiniciando. Tente novamente em instantes.';
+        return `Servidor temporariamente ocupado ou reiniciando (HTTP ${res.status})${hint}. Tente novamente em instantes.`;
       }
-      return `${fallback} (HTTP ${res.status})`;
+      return `${fallback} (HTTP ${res.status})${hint}`;
     }
 
     async function loadCapabilities() {
@@ -1874,8 +1881,8 @@
         }
 
         state.jobId = createData.jobId;
-        let chunkSize = Math.min(createData.chunkSizeBytes || 2 * 1024 * 1024, 2 * 1024 * 1024);
-        const minChunkSize = 256 * 1024;
+        let chunkSize = Math.min(createData.chunkSizeBytes || 1024 * 1024, 1024 * 1024);
+        const minChunkSize = 128 * 1024;
         const totalSize = state.file.size;
         let offset = 0;
         let retries = 0;
@@ -1886,7 +1893,7 @@
           const chunk = state.file.slice(offset, end);
 
           const upRes = await fetch(`/api/convert/jobs/${state.jobId}/chunk?offset=${offset}`, {
-            method: 'PUT',
+            method: 'POST',
             headers: { 'Content-Type': 'application/octet-stream' },
             body: chunk,
             signal: abortController.signal
