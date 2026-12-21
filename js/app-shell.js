@@ -59,6 +59,68 @@
 
   window.switchStudioTab = switchStudioTab;
 
+  const REQ_STORAGE_KEY = 'timeslice.minRequirementsAccepted.v1';
+
+  function initMinRequirementsModal() {
+    const modal = document.getElementById('min-req-modal');
+    const step1 = document.getElementById('min-req-step-1');
+    const step2 = document.getElementById('min-req-step-2');
+    const acceptBtn = document.getElementById('min-req-accept');
+    const finishBtn = document.getElementById('min-req-finish');
+    if (!modal || !step1 || !step2 || !acceptBtn || !finishBtn) return;
+
+    let alreadySeen = false;
+    try {
+      alreadySeen = localStorage.getItem(REQ_STORAGE_KEY) === '1';
+    } catch {
+      alreadySeen = false;
+    }
+    if (alreadySeen) return;
+
+    let onStep2 = false;
+
+    const showStep2 = () => {
+      if (onStep2) return;
+      onStep2 = true;
+      step1.hidden = true;
+      step2.hidden = false;
+      modal.setAttribute('aria-labelledby', 'min-req-social-title');
+      modal.removeAttribute('aria-describedby');
+      if (typeof finishBtn.focus === 'function') {
+        finishBtn.focus();
+      }
+    };
+
+    const dismiss = () => {
+      try { localStorage.setItem(REQ_STORAGE_KEY, '1'); } catch {}
+      modal.hidden = true;
+      document.removeEventListener('keydown', onKeyDown);
+    };
+
+    const onKeyDown = (e) => {
+      if (e.key === 'Escape') {
+        if (onStep2) dismiss();
+        else showStep2();
+      }
+    };
+
+    step1.hidden = false;
+    step2.hidden = true;
+    modal.hidden = false;
+    acceptBtn.addEventListener('click', showStep2);
+    finishBtn.addEventListener('click', dismiss, { once: true });
+    modal.addEventListener('click', (e) => {
+      if (e.target === modal) {
+        if (onStep2) dismiss();
+        else showStep2();
+      }
+    });
+    document.addEventListener('keydown', onKeyDown);
+    if (typeof acceptBtn.focus === 'function') {
+      acceptBtn.focus();
+    }
+  }
+
   document.addEventListener('DOMContentLoaded', () => {
     for (const btn of document.querySelectorAll('[data-target]')) {
       btn.addEventListener('click', () => switchStudioTab(btn.dataset.target));
@@ -72,5 +134,6 @@
     });
 
     switchStudioTab(getInitialTab(), { pushUrl: false });
+    initMinRequirementsModal();
   });
 })();

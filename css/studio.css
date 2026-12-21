@@ -2274,6 +2274,235 @@ td {
   }
 }
 
+/* First-visit minimum RAM requirements modal */
+.req-modal-backdrop {
+  position: fixed;
+  inset: 0;
+  z-index: 200;
+  display: grid;
+  place-items: center;
+  padding: 20px;
+  background: rgba(9, 9, 11, 0.78);
+  backdrop-filter: blur(8px);
+  -webkit-backdrop-filter: blur(8px);
+}
+
+.req-modal-backdrop[hidden] {
+  display: none;
+}
+
+.req-modal-card {
+  width: 100%;
+  max-width: 440px;
+  padding: 26px 24px 22px;
+  border-radius: var(--radius-lg);
+  border: 1px solid var(--border-strong);
+  background: var(--surface);
+  box-shadow: 0 24px 64px rgba(0, 0, 0, 0.55);
+  display: flex;
+  flex-direction: column;
+  gap: 14px;
+}
+
+.req-modal-head {
+  display: flex;
+  align-items: center;
+  gap: 14px;
+}
+
+.req-modal-badge {
+  width: 42px;
+  height: 42px;
+  flex: 0 0 42px;
+  border-radius: 12px;
+  display: grid;
+  place-items: center;
+  font-family: var(--font-mono);
+  font-size: 1.25rem;
+  font-weight: 700;
+  color: var(--amber);
+  background: var(--amber-soft);
+  border: 1px solid rgba(245, 158, 11, 0.35);
+}
+
+.req-modal-kicker {
+  margin: 0 0 2px;
+  font-size: 0.74rem;
+  font-weight: 600;
+  letter-spacing: 0.08em;
+  text-transform: uppercase;
+  color: var(--amber);
+}
+
+.req-modal-head h2 {
+  margin: 0;
+  font-size: 1.2rem;
+  line-height: 1.25;
+  color: var(--text);
+}
+
+.req-modal-desc {
+  margin: 0;
+  font-size: 0.94rem;
+  color: var(--text-muted);
+}
+
+.req-modal-list {
+  list-style: none;
+  margin: 0;
+  padding: 0;
+  display: flex;
+  flex-direction: column;
+  gap: 8px;
+}
+
+.req-modal-list li {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 12px;
+  padding: 12px 14px;
+  border-radius: var(--radius-md);
+  border: 1px solid var(--border);
+  background: var(--surface-elevated);
+}
+
+.req-modal-device {
+  font-size: 0.9rem;
+  font-weight: 500;
+  color: var(--text-muted);
+}
+
+.req-modal-ram {
+  font-family: var(--font-mono);
+  font-size: 0.88rem;
+  font-weight: 600;
+  color: var(--text);
+}
+
+.req-modal-warn {
+  margin: 0;
+  padding: 10px 12px;
+  border-radius: var(--radius-sm);
+  border: 1px solid rgba(245, 158, 11, 0.28);
+  background: var(--amber-soft);
+  color: #fde68a;
+  font-size: 0.84rem;
+  line-height: 1.5;
+}
+
+.req-modal-step {
+  display: flex;
+  flex-direction: column;
+  gap: 14px;
+}
+
+.req-modal-step[hidden] {
+  display: none;
+}
+
+.req-modal-badge.is-social {
+  color: var(--pink);
+  background: var(--pink-soft);
+  border-color: rgba(244, 114, 182, 0.35);
+}
+
+.req-modal-kicker.is-social {
+  color: var(--pink);
+}
+
+.req-social-list {
+  display: flex;
+  flex-direction: column;
+  gap: 10px;
+}
+
+.req-social-card {
+  display: flex;
+  align-items: center;
+  gap: 14px;
+  padding: 13px 14px;
+  border-radius: var(--radius-md);
+  border: 1px solid var(--border);
+  background: var(--surface-elevated);
+  text-decoration: none;
+  transition: border-color 150ms var(--ease), background 150ms var(--ease), transform 150ms var(--ease);
+}
+
+.req-social-card:hover,
+.req-social-card:focus-visible {
+  background: var(--surface-hover);
+  transform: translateY(-1px);
+  outline: none;
+}
+
+.req-social-card.is-instagram:hover,
+.req-social-card.is-instagram:focus-visible {
+  border-color: rgba(244, 114, 182, 0.55);
+}
+
+.req-social-card.is-tiktok:hover,
+.req-social-card.is-tiktok:focus-visible {
+  border-color: rgba(0, 242, 234, 0.55);
+}
+
+.req-social-icon {
+  width: 40px;
+  height: 40px;
+  flex: 0 0 40px;
+  border-radius: 10px;
+  display: grid;
+  place-items: center;
+}
+
+.req-social-icon svg {
+  width: 22px;
+  height: 22px;
+}
+
+.req-social-card.is-instagram .req-social-icon {
+  color: var(--pink);
+  background: var(--pink-soft);
+  border: 1px solid rgba(244, 114, 182, 0.3);
+}
+
+.req-social-card.is-tiktok .req-social-icon {
+  color: var(--teal);
+  background: var(--teal-soft);
+  border: 1px solid rgba(0, 242, 234, 0.3);
+}
+
+.req-social-info {
+  display: flex;
+  flex-direction: column;
+  min-width: 0;
+  flex: 1;
+}
+
+.req-social-network {
+  font-size: 0.78rem;
+  font-weight: 500;
+  color: var(--text-muted);
+}
+
+.req-social-handle {
+  font-family: var(--font-mono);
+  font-size: 0.96rem;
+  font-weight: 600;
+  color: var(--text);
+}
+
+.req-social-arrow {
+  font-size: 1rem;
+  color: var(--text-subtle);
+}
+
+.req-modal-btn {
+  width: 100%;
+  margin-top: 2px;
+  justify-content: center;
+}
+
 @media (prefers-reduced-motion: reduce) {
   *, *::before, *::after {
     transition-duration: 0.01ms !important;
