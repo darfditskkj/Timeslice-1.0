@@ -40,7 +40,8 @@ window.initDownloaderTab = function initDownloaderTab() {
     specPlatform: $('dl-spec-platform'),
     specDuration: $('dl-spec-duration'),
     specOutput: $('dl-spec-output'),
-    engineNote: $('dl-engine-note')
+    engineNote: $('dl-engine-note'),
+    serverBanner: $('dl-server-banner')
   };
 
   const DEFAULT_QUALITIES = ['1080', '720', '480', '360'];
@@ -70,7 +71,8 @@ window.initDownloaderTab = function initDownloaderTab() {
     busy: false,
     aborted: false,
     jobId: null,
-    pollTimer: null
+    pollTimer: null,
+    backendAvailable: null
   };
 
   function detectPlatform(raw) {
@@ -301,8 +303,10 @@ window.initDownloaderTab = function initDownloaderTab() {
         body: JSON.stringify({ url: raw })
       });
       const parsed = await S.readJsonSafe(res);
-      if (res.status === 404 || res.status === 405) {
-        throw new Error('O downloader precisa do servidor Node.js ativo para buscar vídeos externos.');
+      if (res.status === 404 || res.status === 405 || (res.ok && !parsed.data)) {
+        state.backendAvailable = false;
+        if (el.serverBanner) el.serverBanner.classList.remove('hidden');
+        throw new Error('Este endereço está em hospedagem estática (como o GitHub Pages), sem servidor Node.js ativo. Para baixar vídeos do YouTube, Instagram ou X, use a versão com servidor Node.js ou rode npm start no computador.');
       }
       if (!res.ok || !parsed.data) {
         throw new Error(S.friendlyHttpError(res, parsed, 'Não foi possível analisar este link.'));
@@ -410,8 +414,10 @@ window.initDownloaderTab = function initDownloaderTab() {
         })
       });
       const parsed = await S.readJsonSafe(res);
-      if (res.status === 404 || res.status === 405) {
-        throw new Error('O downloader precisa do servidor Node.js ativo para baixar vídeos externos.');
+      if (res.status === 404 || res.status === 405 || (res.ok && !parsed.data)) {
+        state.backendAvailable = false;
+        if (el.serverBanner) el.serverBanner.classList.remove('hidden');
+        throw new Error('Este endereço está em hospedagem estática (como o GitHub Pages), sem servidor Node.js ativo. Para baixar vídeos do YouTube, Instagram ou X, use a versão com servidor Node.js ou rode npm start no computador.');
       }
       if (!res.ok || !parsed.data || !parsed.data.jobId) {
         throw new Error(S.friendlyHttpError(res, parsed, 'Não foi possível iniciar o download.'));
@@ -454,14 +460,27 @@ window.initDownloaderTab = function initDownloaderTab() {
 
   async function loadCapabilities() {
     try {
-      const res = await fetch('/api/download/capabilities');
+      const res = await fetch('/api/download/capabilities', { cache: 'no-store' });
       const parsed = await S.readJsonSafe(res);
-      if (!res.ok || !parsed.data) return;
+      if (!res.ok || !parsed.data) {
+        state.backendAvailable = false;
+        if (el.serverBanner) el.serverBanner.classList.remove('hidden');
+        if (el.engineNote) {
+          el.engineNote.textContent = 'O GitHub Pages hospeda apenas arquivos estáticos e não executa o motor de download. Use a versão com servidor Node.js ativo ou rode npm start localmente.';
+        }
+        return;
+      }
+      state.backendAvailable = true;
+      if (el.serverBanner) el.serverBanner.classList.add('hidden');
       if (parsed.data.cookiesConfigured) {
         el.engineNote.textContent = 'Autenticação de servidor configurada para ampliar a compatibilidade com links restritos.';
       }
     } catch {
-      // ignore optional capabilities fetch
+      state.backendAvailable = false;
+      if (el.serverBanner) el.serverBanner.classList.remove('hidden');
+      if (el.engineNote) {
+        el.engineNote.textContent = 'O GitHub Pages hospeda apenas arquivos estáticos e não executa o motor de download. Use a versão com servidor Node.js ativo ou rode npm start localmente.';
+      }
     }
   }
 

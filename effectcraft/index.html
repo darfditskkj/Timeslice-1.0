@@ -80,6 +80,27 @@
     }
     #loading.is-visible { display: flex; }
     #loading img { width: 56px; height: 56px; }
+    .loading-progress {
+      width: min(300px, 78vw);
+      height: 6px;
+      border-radius: 999px;
+      overflow: hidden;
+      background: rgba(255, 255, 255, 0.1);
+      display: none;
+    }
+    .loading-progress.is-active { display: block; }
+    .loading-progress-bar {
+      width: 0%;
+      height: 100%;
+      border-radius: inherit;
+      background: linear-gradient(90deg, #6366f1, #818cf8);
+      transition: width 160ms ease;
+    }
+    .loading-sub {
+      font-size: 12px;
+      color: #8e8e98;
+      max-width: 44ch;
+    }
     #loading .err { color: #ff8a7a; white-space: pre-wrap; max-width: 70ch; pointer-events: auto; }
     #rotate-gate {
       position: fixed;
@@ -225,6 +246,10 @@
   <div id="loading" role="status" aria-live="polite">
     <img src="favicon.svg" alt="">
     <div id="status">Carregando EffectCraft…</div>
+    <div class="loading-progress" id="loading-progress" aria-hidden="true">
+      <div class="loading-progress-bar" id="loading-progress-bar"></div>
+    </div>
+    <div class="loading-sub" id="loading-sub"></div>
   </div>
 
   <div id="rotate-gate" role="alertdialog" aria-modal="true" aria-labelledby="rotate-gate-title" aria-describedby="rotate-gate-desc">
@@ -246,6 +271,9 @@
   <script type="module">
     const loadingEl = document.getElementById("loading");
     const statusEl = document.getElementById("status");
+    const progressWrapEl = document.getElementById("loading-progress");
+    const progressBarEl = document.getElementById("loading-progress-bar");
+    const loadingSubEl = document.getElementById("loading-sub");
     const gateEl = document.getElementById("rotate-gate");
     const gateNoteEl = document.getElementById("rotate-gate-note");
 
@@ -261,16 +289,38 @@
       return hasCoarsePointer || hasTouch || w <= 768;
     }
 
+    function setLoadingProgress(p) {
+      if (!p) return;
+      if (statusEl && p.label) statusEl.textContent = p.label;
+      if (progressWrapEl && progressBarEl && typeof p.percent === "number") {
+        progressWrapEl.classList.add("is-active");
+        progressBarEl.style.width = `${Math.max(4, Math.min(100, p.percent))}%`;
+      }
+      if (loadingSubEl) {
+        if (p.cached) {
+          loadingSubEl.textContent = "Carregando direto do cache salvo no navegador (sem baixar novamente).";
+        } else if (p.phase === "saving") {
+          loadingSubEl.textContent = "Salvando para não precisar descompactar nas próximas vezes.";
+        } else if (p.phase === "download" || p.phase === "decompress") {
+          loadingSubEl.textContent = "Apenas na primeira vez — depois fica salvo na memória do navegador.";
+        }
+      }
+    }
+
     async function bootEffectCraft() {
       if (booted) return;
       booted = true;
       window.effectcraftLoad.state = "loading";
       if (loadingEl) loadingEl.classList.add("is-visible");
-      if (statusEl) statusEl.textContent = "Carregando EffectCraft…";
+      if (statusEl) statusEl.textContent = "Verificando cache local…";
+      if (loadingSubEl) loadingSubEl.textContent = "";
 
       const t0 = performance.now();
       try {
-        const ec = await import("./effectcraft_web.js");
+        const [{ compileWasmFromCacheOrFetch }, ec] = await Promise.all([
+          import("./cache.js"),
+          import("./effectcraft_web.js"),
+        ]);
         const init = ec.default;
 
         // The agent / test API: the desktop control channel as promises (docs/web.md).
@@ -327,41 +377,26 @@
           }
         }
 
-        // Compile once: the page and its render workers instantiate the same module.
-        // On Express, effectcraft_web_bg.wasm is served pre-compressed with Content-Encoding: gzip.
-        // On static hosts (e.g. GitHub Pages), fall back to client-side decompression of .wasm.gz.
-        const wasmUrl = new URL("effectcraft_web_bg.wasm", location.href);
-        const wasmGzUrl = new URL("effectcraft_web_bg.wasm.gz", location.href);
-        let module;
-        const wasmRes = await fetch(wasmUrl).catch(() => null);
-        if (wasmRes && wasmRes.ok) {
-          try {
-            module = await WebAssembly.compileStreaming(wasmRes.clone());
-          } catch {
-            module = await WebAssembly.compile(await wasmRes.arrayBuffer());
-          }
-        } else {
-          if (statusEl) statusEl.textContent = "Descompactando EffectCraft…";
-          const gzRes = await fetch(wasmGzUrl);
-          if (!gzRes.ok) {
-            throw new Error(`Não foi possível baixar o módulo do EffectCraft (HTTP ${gzRes.status}).`);
-          }
-          if (typeof DecompressionStream !== "function" || !gzRes.body) {
-            throw new Error("Seu navegador não suporta DecompressionStream('gzip') para abrir o EffectCraft nesta hospedagem estática.");
-          }
-          const decompressedStream = gzRes.body.pipeThrough(new DecompressionStream("gzip"));
-          const wasmBytes = await new Response(decompressedStream).arrayBuffer();
-          module = await WebAssembly.compile(wasmBytes);
-        }
+        // Compile once from persistent Cache Storage (zero re-download / zero re-decompression on repeat opens).
+        const { module, fromCache, cacheSaved, cacheError } = await compileWasmFromCacheOrFetch({
+          onProgress: setLoadingProgress,
+        });
+        window.effectcraftLoad.fromCache = fromCache;
+        window.effectcraftLoad.cacheSaved = cacheSaved;
+        if (cacheError) window.effectcraftLoad.cacheError = cacheError;
+
         window.effectcraftModule = module;
         await init({ module_or_path: module });
         window.effectcraftLoad.wasmMs = performance.now() - t0;
+        if (statusEl) statusEl.textContent = "Iniciando editor…";
         await ec.start("effectcraft_canvas");
         window.effectcraftLoad.readyMs = performance.now() - t0;
         window.effectcraftLoad.state = "ready";
         if (loadingEl) loadingEl.classList.remove("is-visible");
       } catch (e) {
         if (loadingEl) loadingEl.classList.add("is-visible");
+        if (progressWrapEl) progressWrapEl.classList.remove("is-active");
+        if (loadingSubEl) loadingSubEl.textContent = "";
         if (statusEl) {
           statusEl.className = "err";
           statusEl.textContent = "Falha ao iniciar o EffectCraft:\n" + ((e && e.stack) || e);
