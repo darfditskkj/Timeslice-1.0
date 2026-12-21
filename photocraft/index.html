@@ -1,0 +1,390 @@
+<!doctype html>
+<html lang="pt-BR">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover, user-scalable=no">
+  <meta name="color-scheme" content="dark">
+  <meta name="theme-color" content="#09090b">
+  <meta name="apple-mobile-web-app-capable" content="yes">
+  <meta name="mobile-web-app-capable" content="yes">
+  <meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
+  <meta name="description" content="PhotoCraft: editor de imagens profissional em página dedicada no navegador">
+  <title>PhotoCraft — TimeSlice Studio</title>
+  <style>
+    *, *::before, *::after { box-sizing: border-box; }
+    html, body {
+      margin: 0;
+      padding: 0;
+      width: 100%;
+      height: 100%;
+      height: 100dvh;
+      overflow: hidden;
+      background: #262626;
+      overscroll-behavior: none;
+      -webkit-text-size-adjust: 100%;
+    }
+    #photocraft_canvas {
+      position: fixed;
+      inset: 0;
+      width: 100%;
+      height: 100%;
+      display: block;
+      outline: none;
+      touch-action: none;
+    }
+    .pc-back-btn {
+      position: fixed;
+      top: max(8px, env(safe-area-inset-top));
+      left: max(8px, env(safe-area-inset-left));
+      z-index: 40;
+      display: inline-flex;
+      align-items: center;
+      gap: 6px;
+      padding: 6px 11px;
+      border-radius: 999px;
+      border: 1px solid rgba(255, 255, 255, 0.14);
+      background: rgba(9, 9, 11, 0.62);
+      color: rgba(245, 245, 247, 0.86);
+      font: 500 12px/1 system-ui, -apple-system, BlinkMacSystemFont, "Segoe UI", sans-serif;
+      text-decoration: none;
+      backdrop-filter: blur(8px);
+      -webkit-backdrop-filter: blur(8px);
+      opacity: 0.72;
+      transition: opacity 150ms ease, background 150ms ease, border-color 150ms ease;
+    }
+    .pc-back-btn:hover,
+    .pc-back-btn:focus-visible {
+      opacity: 1;
+      background: rgba(9, 9, 11, 0.88);
+      border-color: rgba(244, 114, 182, 0.55);
+      color: #fff;
+      outline: none;
+    }
+    #photocraft_loading {
+      position: fixed;
+      inset: 0;
+      z-index: 20;
+      display: none;
+      flex-direction: column;
+      align-items: center;
+      justify-content: center;
+      gap: 10px;
+      padding: 24px;
+      text-align: center;
+      color: #d4d4d8;
+      background: #262626;
+      font: 14px/1.45 system-ui, -apple-system, BlinkMacSystemFont, "Segoe UI", sans-serif;
+      pointer-events: none;
+    }
+    #photocraft_loading.is-visible { display: flex; }
+    #photocraft_loading p { margin: 0; max-width: 440px; line-height: 1.5; }
+    #photocraft_loading a { color: #f4f4f5; pointer-events: auto; }
+    #photocraft_stalled {
+      color: #9ca3af;
+      font-size: 12px;
+      visibility: hidden;
+    }
+    #photocraft_loading.is-visible #photocraft_stalled {
+      animation: photocraft-stalled 0s 25s forwards;
+    }
+    @keyframes photocraft-stalled { to { visibility: visible; } }
+    #photocraft_stopped {
+      position: fixed;
+      inset: 0;
+      z-index: 60;
+      display: flex;
+      flex-direction: column;
+      align-items: center;
+      justify-content: center;
+      padding: 16px;
+      text-align: center;
+      color: #e0e0e0;
+      background: rgba(38, 38, 38, 0.94);
+      font: 14px/1.45 system-ui, sans-serif;
+      pointer-events: auto;
+    }
+    #photocraft_stopped[hidden] { display: none; }
+    #photocraft_stopped p { margin: 0 0 8px; max-width: 460px; line-height: 1.5; }
+    #photocraft_stopped a { color: #ffffff; }
+    #photocraft_stopped_detail { color: #b8b8b8; }
+    #rotate-gate {
+      position: fixed;
+      inset: 0;
+      z-index: 9999;
+      display: none;
+      flex-direction: column;
+      align-items: center;
+      justify-content: center;
+      padding: max(28px, env(safe-area-inset-top)) max(24px, env(safe-area-inset-right)) max(28px, env(safe-area-inset-bottom)) max(24px, env(safe-area-inset-left));
+      background: radial-gradient(circle at 50% 32%, rgba(244, 114, 182, 0.14), transparent 52%), #09090b;
+      color: #f5f5f7;
+      text-align: center;
+      font-family: system-ui, -apple-system, BlinkMacSystemFont, "Segoe UI", sans-serif;
+    }
+    #rotate-gate.is-active { display: flex; }
+    .rotate-card {
+      width: 100%;
+      max-width: 360px;
+      display: flex;
+      flex-direction: column;
+      align-items: center;
+      gap: 16px;
+      padding: 32px 24px;
+      border-radius: 20px;
+      border: 1px solid rgba(255, 255, 255, 0.12);
+      background: rgba(20, 20, 24, 0.92);
+      box-shadow: 0 24px 64px rgba(0, 0, 0, 0.55);
+    }
+    .rotate-icon-wrap {
+      width: 84px;
+      height: 84px;
+      border-radius: 20px;
+      display: grid;
+      place-items: center;
+      background: rgba(244, 114, 182, 0.14);
+      border: 1px solid rgba(244, 114, 182, 0.36);
+      color: #f9a8d4;
+    }
+    .rotate-phone-svg {
+      width: 48px;
+      height: 48px;
+      animation: pc-rotate-hint 2.4s ease-in-out infinite;
+    }
+    @keyframes pc-rotate-hint {
+      0%, 15% { transform: rotate(0deg); }
+      45%, 70% { transform: rotate(-90deg); }
+      95%, 100% { transform: rotate(0deg); }
+    }
+    .rotate-kicker {
+      margin: 0;
+      font-size: 11px;
+      font-weight: 600;
+      letter-spacing: 0.1em;
+      text-transform: uppercase;
+      color: #f472b6;
+    }
+    .rotate-card h1 {
+      margin: 0;
+      font-size: 22px;
+      line-height: 1.25;
+      font-weight: 700;
+      letter-spacing: -0.02em;
+      color: #f5f5f7;
+    }
+    .rotate-card p {
+      margin: 0;
+      font-size: 14px;
+      line-height: 1.55;
+      color: #b4b4bc;
+    }
+    .rotate-note {
+      font-size: 12px !important;
+      color: #8e8e98 !important;
+      padding-top: 4px;
+      border-top: 1px solid rgba(255, 255, 255, 0.08);
+      width: 100%;
+    }
+    .pc-gate-back {
+      margin-top: 6px;
+      display: inline-flex;
+      align-items: center;
+      justify-content: center;
+      min-height: 40px;
+      padding: 8px 18px;
+      border-radius: 10px;
+      border: 1px solid rgba(255, 255, 255, 0.16);
+      background: rgba(255, 255, 255, 0.04);
+      color: #e4e4e7;
+      font-size: 13px;
+      font-weight: 600;
+      text-decoration: none;
+    }
+    .pc-gate-back:hover,
+    .pc-gate-back:focus-visible {
+      border-color: rgba(244, 114, 182, 0.55);
+      background: rgba(244, 114, 182, 0.14);
+      outline: none;
+    }
+    @media (prefers-reduced-motion: reduce) {
+      .rotate-phone-svg { animation: none; }
+      .pc-back-btn { transition: none; }
+    }
+  </style>
+  <noscript>
+    <style>#photocraft_loading > p { display: none; }</style>
+  </noscript>
+</head>
+<body>
+  <canvas id="photocraft_canvas"></canvas>
+
+  <a href="../index.html?tab=photocraft" class="pc-back-btn" aria-label="Voltar ao TimeSlice Studio">← Studio</a>
+
+  <div id="photocraft_loading" role="status" aria-live="polite">
+    <noscript>
+      <p>PhotoCraft precisa de JavaScript para rodar. Ative o JavaScript e <a href="">recarregue</a> a página.</p>
+    </noscript>
+    <p id="pc_status">Carregando PhotoCraft…</p>
+    <p id="photocraft_stalled">Isso está demorando mais que o normal. Verifique sua conexão ou <a href="">recarregue</a> para tentar novamente.</p>
+  </div>
+
+  <div id="photocraft_stopped" hidden role="alert">
+    <p><strong>O PhotoCraft parou.</strong></p>
+    <p>Alterações feitas depois do último salvamento nesta aba não podem ser recuperadas. <a href="">Recarregue</a> para abrir novamente.</p>
+    <p id="photocraft_stopped_detail"></p>
+  </div>
+
+  <div id="rotate-gate" role="alertdialog" aria-modal="true" aria-labelledby="rotate-gate-title" aria-describedby="rotate-gate-desc">
+    <div class="rotate-card">
+      <div class="rotate-icon-wrap" aria-hidden="true">
+        <svg class="rotate-phone-svg" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.75" stroke-linecap="round" stroke-linejoin="round">
+          <rect x="7" y="2.5" width="10" height="19" rx="2.2"></rect>
+          <path d="M11 18h2"></path>
+        </svg>
+      </div>
+      <p class="rotate-kicker">Modo paisagem obrigatório</p>
+      <h1 id="rotate-gate-title">Gire o celular na horizontal</h1>
+      <p id="rotate-gate-desc">O PhotoCraft só inicia com a tela deitada (modo paisagem) para liberar toda a área de edição e os painéis de camadas.</p>
+      <p class="rotate-note" id="rotate-gate-note">Assim que você virar o aparelho, o programa começa automaticamente.</p>
+      <a href="../index.html?tab=photocraft" class="pc-gate-back">← Voltar ao TimeSlice Studio</a>
+    </div>
+  </div>
+
+  <script type="module">
+    const loadingEl = document.getElementById("photocraft_loading");
+    const statusEl = document.getElementById("pc_status");
+    const gateEl = document.getElementById("rotate-gate");
+    const gateNoteEl = document.getElementById("rotate-gate-note");
+
+    let booted = false;
+    window.photocraftLoad = { state: "waiting-landscape" };
+
+    function isPortraitMobile() {
+      const w = window.innerWidth;
+      const h = window.innerHeight;
+      if (h <= w) return false;
+      const hasCoarsePointer = !!(window.matchMedia && window.matchMedia("(pointer: coarse)").matches);
+      const hasTouch = (navigator.maxTouchPoints || 0) > 0;
+      return hasCoarsePointer || hasTouch || w <= 768;
+    }
+
+    async function bootPhotoCraft() {
+      if (booted) return;
+      booted = true;
+      window.photocraftLoad.state = "loading";
+      if (loadingEl) loadingEl.classList.add("is-visible");
+      if (statusEl) statusEl.textContent = "Verificando cache local…";
+
+      try {
+        const cacheMod = await import("./cache.js");
+        void cacheMod.requestPersistentStorage().catch(() => {});
+
+        // Intercept same-origin PhotoCraft fetches so parts saved via the launcher tab
+        // are served straight from Cache Storage even before the service worker claims this page.
+        const nativeFetch = window.fetch.bind(window);
+        const pcBase = new URL("./", location.href).href;
+        window.fetch = async (input, init) => {
+          const reqUrl = typeof input === "string" ? input : (input instanceof URL ? input.href : input.url);
+          let absUrl = null;
+          try { absUrl = new URL(reqUrl, location.href).href; } catch {}
+          if (absUrl && absUrl.startsWith(pcBase) && (!init || !init.method || init.method === "GET")) {
+            const cached = await cacheMod.matchCachedRequest(absUrl);
+            if (cached) {
+              if (statusEl && /\.part-[a-z]{2}$/.test(absUrl)) {
+                statusEl.textContent = "Abrindo PhotoCraft da memória do navegador…";
+              }
+              return cached;
+            }
+            const res = await nativeFetch(input, init);
+            if (res.ok) {
+              void cacheMod.storeFetchedAsset(absUrl, res.clone());
+            }
+            return res;
+          }
+          return nativeFetch(input, init);
+        };
+
+        if (!new URLSearchParams(location.search).has("nosw")) {
+          try {
+            if ("serviceWorker" in navigator && navigator.serviceWorker) {
+              navigator.serviceWorker.register("sw.js").catch((e) => console.warn("photocraft sw:", e));
+            }
+          } catch (e) {
+            console.warn("photocraft sw:", e);
+          }
+        }
+
+        const status = await cacheMod.getCacheStatus();
+        if (statusEl) {
+          statusEl.textContent = status.partsCached
+            ? "Abrindo PhotoCraft da memória do navegador…"
+            : "Baixando e preparando PhotoCraft…";
+        }
+
+        const bindings = await import("./photocraft-web-boot-a84ceaca6ab37a7e.js");
+        const init = bindings.default;
+        const bootWasmUrl = new URL("./photocraft-web-boot-a84ceaca6ab37a7e_bg.wasm", location.href).href;
+        const cachedBootWasm = await cacheMod.matchCachedRequest(bootWasmUrl);
+        let wasm;
+        if (cachedBootWasm) {
+          try {
+            wasm = await init({ module_or_path: cachedBootWasm });
+          } catch {
+            wasm = await init({ module_or_path: bootWasmUrl });
+          }
+        } else {
+          wasm = await init({ module_or_path: bootWasmUrl });
+        }
+
+        window.wasmBindings = bindings;
+        window.photocraftLoad.state = "started";
+        window.photocraftLoad.fromCache = status.partsCached;
+        dispatchEvent(new CustomEvent("TrunkApplicationStarted", { detail: { wasm } }));
+      } catch (e) {
+        if (loadingEl) loadingEl.classList.add("is-visible");
+        if (statusEl) {
+          statusEl.style.color = "#ff8a7a";
+          statusEl.textContent = "Falha ao iniciar o PhotoCraft: " + ((e && e.message) || e);
+        }
+        window.photocraftLoad.state = "error";
+        window.photocraftLoad.error = String(e);
+        throw e;
+      }
+    }
+
+    function updateOrientationGate() {
+      const blocked = isPortraitMobile();
+      document.documentElement.dataset.orientationGate = blocked ? "blocked" : "open";
+      if (gateEl) gateEl.classList.toggle("is-active", blocked);
+
+      if (blocked) {
+        if (gateNoteEl) {
+          gateNoteEl.textContent = booted
+            ? "Seu projeto continua aberto em segundo plano. Vire o aparelho novamente para continuar editando."
+            : "Assim que você virar o aparelho, o programa começa automaticamente.";
+        }
+        if (loadingEl && !booted) loadingEl.classList.remove("is-visible");
+        return;
+      }
+
+      if (!booted) {
+        bootPhotoCraft();
+      }
+    }
+
+    updateOrientationGate();
+    window.addEventListener("resize", updateOrientationGate);
+    window.addEventListener("orientationchange", () => setTimeout(updateOrientationGate, 120));
+    if (window.visualViewport) {
+      window.visualViewport.addEventListener("resize", updateOrientationGate);
+    }
+    if (window.matchMedia) {
+      const landscapeMq = window.matchMedia("(orientation: landscape)");
+      if (typeof landscapeMq.addEventListener === "function") {
+        landscapeMq.addEventListener("change", updateOrientationGate);
+      } else if (typeof landscapeMq.addListener === "function") {
+        landscapeMq.addListener(updateOrientationGate);
+      }
+    }
+  </script>
+</body>
+</html>

@@ -31,6 +31,10 @@
 
   --indigo: #818cf8;
   --indigo-soft: rgba(129, 140, 248, 0.14);
+  --pink: #f472b6;
+  --pink-soft: rgba(244, 114, 182, 0.14);
+  --mint: #2dd4bf;
+  --mint-soft: rgba(45, 212, 191, 0.14);
 
   --red: #ff453a;
   --red-soft: rgba(255, 69, 58, 0.12);
@@ -176,6 +180,8 @@ select:focus-visible {
 .nav-tab[data-target="audio"] { --nav-color: var(--amber); }
 .nav-tab[data-target="downloader"] { --nav-color: var(--rose); }
 .nav-tab[data-target="effectcraft"] { --nav-color: var(--indigo); }
+.nav-tab[data-target="photocraft"] { --nav-color: var(--pink); }
+.nav-tab[data-target="vocal"] { --nav-color: var(--mint); }
 
 .topbar-cta {
   display: inline-flex;
@@ -223,6 +229,8 @@ select:focus-visible {
 #view-audio { --tab-accent: var(--amber); --tab-accent-soft: var(--amber-soft); --tab-btn-fg: #1a1002; }
 #view-downloader { --tab-accent: var(--rose); --tab-accent-soft: var(--rose-soft); --tab-btn-fg: #1f0610; }
 #view-effectcraft { --tab-accent: var(--indigo); --tab-accent-soft: var(--indigo-soft); --tab-btn-fg: #0e1026; }
+#view-photocraft { --tab-accent: var(--pink); --tab-accent-soft: var(--pink-soft); --tab-btn-fg: #2b0b1a; }
+#view-vocal { --tab-accent: var(--mint); --tab-accent-soft: var(--mint-soft); --tab-btn-fg: #042f2e; }
 
 /* Home / Hub */
 .hero {
@@ -287,6 +295,8 @@ select:focus-visible {
 .tool-card[data-open-tab="audio"]:hover { border-color: rgba(245, 158, 11, 0.55); }
 .tool-card[data-open-tab="downloader"]:hover { border-color: rgba(255, 92, 138, 0.55); }
 .tool-card[data-open-tab="effectcraft"]:hover { border-color: rgba(129, 140, 248, 0.58); }
+.tool-card[data-open-tab="photocraft"]:hover { border-color: rgba(244, 114, 182, 0.58); }
+.tool-card[data-open-tab="vocal"]:hover { border-color: rgba(45, 212, 191, 0.58); }
 
 .tool-card-visual {
   width: 100%;
@@ -349,6 +359,8 @@ select:focus-visible {
 .tool-card[data-open-tab="audio"] .tool-action-line span:last-child { color: var(--amber); }
 .tool-card[data-open-tab="downloader"] .tool-action-line span:last-child { color: var(--rose); }
 .tool-card[data-open-tab="effectcraft"] .tool-action-line span:last-child { color: var(--indigo); }
+.tool-card[data-open-tab="photocraft"] .tool-action-line span:last-child { color: var(--pink); }
+.tool-card[data-open-tab="vocal"] .tool-action-line span:last-child { color: var(--mint); }
 
 .home-section {
   padding: 44px 0;
@@ -2092,6 +2104,175 @@ td {
   }
 }
 
+/* PhotoCraft accent theme reusing launcher card layout */
+#view-photocraft .ec-cache-card[data-state="working"] {
+  border-color: rgba(244, 114, 182, 0.45);
+}
+
+#view-photocraft .ec-cache-card[data-state="working"] .ec-cache-badge {
+  border-color: rgba(244, 114, 182, 0.45);
+  background: var(--pink-soft);
+  color: #fbcfe8;
+}
+
+#view-photocraft .ec-cache-progress-bar {
+  background: linear-gradient(90deg, #ec4899, #f472b6);
+}
+
+#view-photocraft .ec-secondary-btn {
+  border-color: rgba(244, 114, 182, 0.45);
+  background: var(--pink-soft);
+  color: #fce7f3;
+}
+
+#view-photocraft .ec-secondary-btn:hover:not(:disabled) {
+  background: rgba(244, 114, 182, 0.24);
+  border-color: var(--pink);
+}
+
+#view-photocraft .ec-notice {
+  border-color: rgba(244, 114, 182, 0.34);
+  background: var(--pink-soft);
+  color: #fce7f3;
+}
+
+#view-photocraft .ec-notice-icon {
+  background: rgba(244, 114, 182, 0.18);
+  color: #f9a8d4;
+}
+
+/* Vocal Remover / Stem Isolator tab */
+#view-vocal .transport-btn.play {
+  background: var(--mint);
+  border-color: var(--mint);
+  color: #042f2e;
+}
+
+#view-vocal .transport-btn.active {
+  border-color: var(--mint);
+  background: var(--mint-soft);
+  color: #99f6e4;
+}
+
+#view-vocal .ec-cache-card[data-state="working"] {
+  border-color: rgba(45, 212, 191, 0.45);
+}
+
+#view-vocal .ec-cache-card[data-state="working"] .ec-cache-badge {
+  border-color: rgba(45, 212, 191, 0.45);
+  background: var(--mint-soft);
+  color: #99f6e4;
+}
+
+#view-vocal .ec-cache-progress-bar {
+  background: linear-gradient(90deg, #14b8a6, #2dd4bf);
+}
+
+#view-vocal .ec-secondary-btn {
+  border-color: rgba(45, 212, 191, 0.45);
+  background: var(--mint-soft);
+  color: #ccfbf1;
+}
+
+#view-vocal .ec-secondary-btn:hover:not(:disabled) {
+  background: rgba(45, 212, 191, 0.24);
+  border-color: var(--mint);
+}
+
+.vc-stem-sliders {
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  gap: 12px;
+  padding-top: 12px;
+  border-top: 1px solid var(--border);
+}
+
+.vc-stem-channel {
+  background: var(--surface);
+  border: 1px solid var(--border);
+  border-radius: var(--radius-sm);
+  padding: 12px;
+  display: flex;
+  flex-direction: column;
+  gap: 8px;
+}
+
+.vc-stem-head {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 8px;
+}
+
+.vc-stem-name {
+  font-size: 0.85rem;
+  font-weight: 700;
+  display: inline-flex;
+  align-items: center;
+  gap: 7px;
+}
+
+.vc-dot {
+  width: 8px;
+  height: 8px;
+  border-radius: 50%;
+  flex-shrink: 0;
+}
+
+.vc-dot.inst { background: var(--mint); }
+.vc-dot.voc { background: var(--pink); }
+
+.vc-stem-controls {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+}
+
+.vc-stem-controls input[type="range"] {
+  flex: 1;
+  min-width: 0;
+  accent-color: var(--mint);
+  cursor: pointer;
+}
+
+.vc-stem-channel.is-vocal .vc-stem-controls input[type="range"] {
+  accent-color: var(--pink);
+}
+
+.vc-mute-btn {
+  min-height: 34px;
+  padding: 4px 10px;
+  border-radius: 6px;
+  border: 1px solid var(--border-strong);
+  background: var(--bg);
+  color: var(--text-muted);
+  font-size: 0.76rem;
+  font-weight: 600;
+  cursor: pointer;
+  white-space: nowrap;
+}
+
+.vc-mute-btn.active {
+  border-color: var(--red);
+  background: var(--red-soft);
+  color: #fca5a5;
+}
+
+.vc-downloads-row {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 10px;
+  margin-top: 16px;
+}
+
+@media (max-width: 680px) {
+  .vc-stem-sliders {
+    grid-template-columns: minmax(0, 1fr);
+  }
+  .vc-downloads-row button {
+    width: 100%;
+  }
+}
 
 @media (prefers-reduced-motion: reduce) {
   *, *::before, *::after {

@@ -10,7 +10,7 @@
   <link rel="preconnect" href="https://fonts.googleapis.com" crossorigin="anonymous">
   <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin="anonymous">
   <link href="https://fonts.googleapis.com/css2?family=IBM+Plex+Mono:wght@400;500&family=Plus+Jakarta+Sans:wght@400;500;600;700&display=swap" rel="stylesheet" crossorigin="anonymous">
-  <link rel="stylesheet" href="./css/studio.css?v=4">
+  <link rel="stylesheet" href="./css/studio.css?v=6">
   <script src="./coi-serviceworker.js"></script>
 </head>
 <body>
@@ -26,6 +26,8 @@
         <button type="button" class="nav-tab" role="tab" aria-selected="false" data-target="audio">Áudio</button>
         <button type="button" class="nav-tab" role="tab" aria-selected="false" data-target="downloader">Downloader</button>
         <button type="button" class="nav-tab" role="tab" aria-selected="false" data-target="effectcraft">EffectCraft</button>
+        <button type="button" class="nav-tab" role="tab" aria-selected="false" data-target="photocraft">PhotoCraft</button>
+        <button type="button" class="nav-tab" role="tab" aria-selected="false" data-target="vocal">Vocal / Karaokê</button>
       </nav>
       <button type="button" class="topbar-cta" data-target="upscale">Abrir Upscale IA</button>
     </div>
@@ -223,6 +225,92 @@
           <p class="tool-desc">Editor completo de motion graphics e efeitos visuais em página dedicada, com modo paisagem obrigatório no celular.</p>
           <div class="tool-action-line"><span>Página separada</span><span>Abrir aba →</span></div>
         </button>
+
+        <!-- PhotoCraft -->
+        <button type="button" class="tool-card" data-open-tab="photocraft">
+          <div class="tool-card-visual">
+            <svg viewBox="0 0 480 210" fill="none" xmlns="http://www.w3.org/2000/svg" aria-hidden="true">
+              <rect width="480" height="210" fill="#0d0d10"/>
+              <rect x="44" y="28" width="276" height="154" rx="10" fill="#18181c" stroke="#34343b"/>
+              <circle cx="152" cy="96" r="34" fill="#f472b6" fill-opacity="0.72"/>
+              <rect x="172" y="76" width="84" height="68" rx="8" fill="#818cf8" fill-opacity="0.5"/>
+              <rect x="336" y="28" width="100" height="44" rx="8" fill="#18181c" stroke="#34343b"/>
+              <rect x="348" y="42" width="54" height="8" rx="4" fill="#f472b6" fill-opacity="0.7"/>
+              <rect x="336" y="82" width="100" height="44" rx="8" fill="#18181c" stroke="#34343b"/>
+              <rect x="348" y="96" width="72" height="8" rx="4" fill="#a78bfa" fill-opacity="0.55"/>
+              <rect x="336" y="136" width="100" height="46" rx="8" fill="#18181c" stroke="#34343b"/>
+              <rect x="348" y="150" width="60" height="8" rx="4" fill="#32d74b" fill-opacity="0.5"/>
+            </svg>
+          </div>
+          <div class="tool-meta"><span>08. Editor de imagem</span><span aria-hidden="true">·</span><span>WebGPU / WebGL2</span></div>
+          <h2 class="tool-title">PhotoCraft</h2>
+          <p class="tool-desc">Editor completo de imagens com camadas em página dedicada, cache local no navegador e modo paisagem obrigatório no celular.</p>
+          <div class="tool-action-line"><span>Página separada</span><span>Abrir aba →</span></div>
+        </button>
+
+        <!-- Vocal Remover -->
+        <button type="button" class="tool-card" data-open-tab="vocal">
+          <div class="tool-card-visual">
+            <svg viewBox="0 0 480 210" fill="none" xmlns="http://www.w3.org/2000/svg" aria-hidden="true">
+              <rect width="480" height="210" fill="#0d0d10"/>
+              <text x="52" y="64" fill="#f472b6" font-family="IBM Plex Mono, monospace" font-size="11">VOCAL</text>
+              <g fill="#f472b6" fill-opacity="0.82">
+                <rect x="116" y="54" width="6" height="14" rx="2"/>
+                <rect x="130" y="42" width="6" height="38" rx="2"/>
+                <rect x="144" y="48" width="6" height="26" rx="2"/>
+                <rect x="158" y="34" width="6" height="54" rx="2"/>
+                <rect x="172" y="44" width="6" height="34" rx="2"/>
+                <rect x="186" y="52" width="6" height="18" rx="2"/>
+                <rect x="200" y="40" width="6" height="42" rx="2"/>
+                <rect x="214" y="48" width="6" height="26" rx="2"/>
+                <rect x="228" y="36" width="6" height="50" rx="2"/>
+                <rect x="242" y="46" width="6" height="30" rx="2"/>
+                <rect x="256" y="52" width="6" height="18" rx="2"/>
+                <rect x="270" y="38" width="6" height="46" rx="2"/>
+                <rect x="284" y="44" width="6" height="34" rx="2"/>
+                <rect x="298" y="50" width="6" height="22" rx="2"/>
+                <rect x="312" y="34" width="6" height="54" rx="2"/>
+                <rect x="326" y="46" width="6" height="30" rx="2"/>
+                <rect x="340" y="54" width="6" height="14" rx="2"/>
+                <rect x="354" y="42" width="6" height="38" rx="2"/>
+                <rect x="368" y="48" width="6" height="26" rx="2"/>
+                <rect x="382" y="52" width="6" height="18" rx="2"/>
+                <rect x="396" y="40" width="6" height="42" rx="2"/>
+                <rect x="410" y="54" width="6" height="14" rx="2"/>
+              </g>
+              <line x1="48" y1="106" x2="432" y2="106" stroke="#26262b" stroke-width="1"/>
+              <text x="52" y="146" fill="#2dd4bf" font-family="IBM Plex Mono, monospace" font-size="11">BASE</text>
+              <g fill="#2dd4bf" fill-opacity="0.82">
+                <rect x="116" y="128" width="6" height="32" rx="2"/>
+                <rect x="130" y="138" width="6" height="12" rx="2"/>
+                <rect x="144" y="120" width="6" height="48" rx="2"/>
+                <rect x="158" y="134" width="6" height="20" rx="2"/>
+                <rect x="172" y="124" width="6" height="40" rx="2"/>
+                <rect x="186" y="130" width="6" height="28" rx="2"/>
+                <rect x="200" y="122" width="6" height="44" rx="2"/>
+                <rect x="214" y="136" width="6" height="16" rx="2"/>
+                <rect x="228" y="126" width="6" height="36" rx="2"/>
+                <rect x="242" y="118" width="6" height="52" rx="2"/>
+                <rect x="256" y="134" width="6" height="20" rx="2"/>
+                <rect x="270" y="128" width="6" height="32" rx="2"/>
+                <rect x="284" y="120" width="6" height="48" rx="2"/>
+                <rect x="298" y="138" width="6" height="12" rx="2"/>
+                <rect x="312" y="124" width="6" height="40" rx="2"/>
+                <rect x="326" y="132" width="6" height="24" rx="2"/>
+                <rect x="340" y="120" width="6" height="48" rx="2"/>
+                <rect x="354" y="136" width="6" height="16" rx="2"/>
+                <rect x="368" y="126" width="6" height="36" rx="2"/>
+                <rect x="382" y="134" width="6" height="20" rx="2"/>
+                <rect x="396" y="122" width="6" height="44" rx="2"/>
+                <rect x="410" y="132" width="6" height="24" rx="2"/>
+              </g>
+            </svg>
+          </div>
+          <div class="tool-meta"><span>09. Separação</span><span aria-hidden="true">·</span><span>STFT + IA Neural</span></div>
+          <h2 class="tool-title">Removedor de Vocal</h2>
+          <p class="tool-desc">Separe qualquer música ou vídeo em Vocal isolado (acapella) e Instrumental (karaokê) com mixer em tempo real direto no navegador.</p>
+          <div class="tool-action-line"><span>100% local</span><span>Abrir aba →</span></div>
+        </button>
       </div>
 
       <section class="home-section">
@@ -280,6 +368,18 @@
                 <td>Projetos e mídias VFX</td>
                 <td>WASM (WebGPU / WebGL2 / CPU)</td>
                 <td>Motion graphics e efeitos no navegador</td>
+              </tr>
+              <tr>
+                <td>PhotoCraft</td>
+                <td>Imagens e camadas</td>
+                <td>WASM (WebGPU / WebGL2 / CPU)</td>
+                <td>Edição de imagens em página dedicada</td>
+              </tr>
+              <tr>
+                <td>Vocal / Karaokê</td>
+                <td>Músicas, áudios e vídeos</td>
+                <td>STFT Espectral + MDX-Net v3 local</td>
+                <td>Vocal isolado + Instrumental (WAV/MP3)</td>
               </tr>
             </tbody>
           </table>
@@ -1258,6 +1358,296 @@
         </aside>
       </div>
     </section>
+
+    <!-- ==================== TAB: PHOTOCRAFT ==================== -->
+    <section class="tab-view" id="view-photocraft" aria-label="PhotoCraft">
+      <div class="page-head">
+        <p class="page-kicker">08. Editor de imagens · Página dedicada</p>
+        <h1>PhotoCraft</h1>
+        <p>Salve o editor direto na memória do navegador para abrir rápido sem baixar toda vez e editar imagens com camadas em tela cheia.</p>
+      </div>
+
+      <div class="workspace">
+        <div class="panel ec-launcher">
+          <div class="ec-launcher-head">
+            <h2>Abrir editor em tela cheia</h2>
+            <p class="ec-launcher-sub">O editor abre sozinho em uma página separada ocupando 100% da tela. Para voltar depois, toque no botão discreto <strong>← Studio</strong> no canto superior esquerdo.</p>
+          </div>
+
+          <div class="field">
+            <span class="field-heading" id="pc-renderer-label">Motor gráfico</span>
+            <div class="segmented" role="group" aria-labelledby="pc-renderer-label">
+              <button type="button" class="seg-btn active" data-pc-mode="auto" aria-pressed="true">Automático</button>
+              <button type="button" class="seg-btn" data-pc-mode="webgl" aria-pressed="false">WebGL2</button>
+              <button type="button" class="seg-btn" data-pc-mode="cpu" aria-pressed="false">CPU</button>
+            </div>
+          </div>
+
+          <div class="ec-cache-card" id="pc-cache-card" data-state="empty">
+            <div class="ec-cache-head">
+              <div>
+                <strong id="pc-cache-title">Baixar e salvar no navegador</strong>
+                <p class="ec-cache-meta" id="pc-cache-meta">Verificando se o PhotoCraft já está salvo neste navegador…</p>
+              </div>
+              <span class="ec-cache-badge" id="pc-cache-badge">Verificando</span>
+            </div>
+            <div class="ec-cache-progress" id="pc-cache-progress" aria-hidden="true">
+              <div class="ec-cache-progress-bar" id="pc-cache-progress-bar"></div>
+            </div>
+            <div class="ec-cache-actions">
+              <button type="button" class="ec-secondary-btn" id="pc-cache-btn">Baixar e salvar no navegador</button>
+              <button type="button" class="ec-ghost-btn" id="pc-cache-clear-btn" hidden>Limpar cache</button>
+            </div>
+            <p class="ec-cache-alert" id="pc-cache-alert" role="alert"></p>
+          </div>
+
+          <div class="ec-notice" role="note">
+            <div class="ec-notice-icon" aria-hidden="true">
+              <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round">
+                <rect x="7" y="2.5" width="10" height="19" rx="2.2"></rect>
+                <path d="M11 18h2"></path>
+              </svg>
+            </div>
+            <div>
+              <strong>Celular e tablet: tela deitada obrigatória</strong>
+              <p>Se o aparelho estiver em pé (modo retrato), uma tela de bloqueio aparece pedindo para girar o celular. O PhotoCraft só inicia depois que você deitar a tela.</p>
+            </div>
+          </div>
+
+          <div class="ec-launch-actions">
+            <a href="./photocraft/" class="btn-primary ec-launch-btn" id="pc-open-link">Abrir PhotoCraft em página separada →</a>
+          </div>
+        </div>
+
+        <aside class="panel-side">
+          <h2 class="side-title">Resumo do editor</h2>
+          <ul class="spec-list">
+            <li><span class="spec-k">Versão</span><span class="spec-v">v0.24.6</span></li>
+            <li><span class="spec-k">Motor</span><span class="spec-v accent" id="pc-spec-renderer">Automático (WebGPU / WebGL2)</span></li>
+            <li><span class="spec-k">Cache local</span><span class="spec-v" id="pc-spec-cache">Verificando…</span></li>
+            <li><span class="spec-k">Persistência</span><span class="spec-v" id="pc-spec-persist">—</span></li>
+            <li><span class="spec-k">Celular</span><span class="spec-v">Paisagem obrigatória</span></li>
+          </ul>
+          <p class="side-note">Uma vez salvo, o editor abre direto do armazenamento local sem precisar baixar novamente (~33 MB).</p>
+          <p class="side-note">No iOS (Safari), toque em Compartilhar → <strong>Adicionar à Tela de Início</strong> na página do PhotoCraft para ganhar mais tela e proteger melhor o cache.</p>
+        </aside>
+      </div>
+    </section>
+
+    <!-- ==================== TAB: VOCAL REMOVER ==================== -->
+    <section class="tab-view" id="view-vocal" aria-label="Removedor de Vocal e Isolador Instrumental">
+      <div class="page-head">
+        <p class="page-kicker">09. Separação de faixas · Vocal isolado e Instrumental (Karaokê)</p>
+        <h1>Removedor de Vocal</h1>
+        <p>Separe músicas ou vídeos em <strong>Vocal (Acapella)</strong> e <strong>Instrumental (Karaokê)</strong> direto no navegador — sem enviar nada para servidor. Escolha entre separação instantânea por espectro ou IA Neural MDX-Net v3 salva localmente.</p>
+      </div>
+
+      <div class="workspace">
+        <div class="panel">
+          <div class="dropzone" id="vc-dropzone">
+            <input type="file" id="vc-file-input" accept="audio/*,video/*">
+            <svg class="dropzone-icon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+              <path d="M12 2a3 3 0 0 0-3 3v7a3 3 0 0 0 6 0V5a3 3 0 0 0-3-3Z"/>
+              <path d="M19 10v2a7 7 0 0 1-14 0v-2"/>
+              <line x1="12" x2="12" y1="19" y2="22"/>
+            </svg>
+            <div class="dropzone-copy">
+              <p class="dropzone-title" id="vc-drop-title">Clique ou arraste uma música, áudio ou vídeo</p>
+              <p class="dropzone-sub" id="vc-drop-sub">MP3, WAV, FLAC, M4A, OGG, OPUS ou vídeo (MP4, MOV, WEBM) — processamento 100% local</p>
+            </div>
+          </div>
+
+          <div class="picker-row">
+            <button type="button" class="picker-btn" id="vc-pick-audio-btn">Escolher música / áudio</button>
+            <button type="button" class="picker-btn" id="vc-pick-video-btn">Extrair de vídeo</button>
+            <input type="file" id="vc-audio-picker" accept="audio/*" class="hidden">
+            <input type="file" id="vc-video-picker" accept="video/*" class="hidden">
+          </div>
+
+          <div class="detected-bar" id="vc-detected-bar">
+            <div class="detected-info">
+              <p class="detected-kind" id="vc-detected-kind">Áudio detectado</p>
+              <p class="file-name" id="vc-file-name"></p>
+              <p class="file-details" id="vc-file-details"></p>
+            </div>
+            <button type="button" class="btn-link-muted" id="vc-clear-btn">Remover</button>
+          </div>
+
+          <div class="section-block">
+            <h2 class="block-title">Motor de separação</h2>
+            <div class="engine-grid">
+              <button type="button" class="option-card-btn active" data-vc-engine="dsp" aria-pressed="true">
+                <span class="option-card-title">Rápido · STFT Espectral</span>
+                <span class="option-card-desc">Instantâneo · 0 MB · funciona offline com ajuste fino de grave e voz</span>
+              </button>
+              <button type="button" class="option-card-btn" data-vc-engine="ai" aria-pressed="false">
+                <span class="option-card-title">IA Neural · MDX-Net v3</span>
+                <span class="option-card-desc">Qualidade de estúdio · ~28,3 MB salvos no navegador · WebGPU/WASM</span>
+              </button>
+            </div>
+
+            <div class="ec-cache-card hidden" id="vc-ai-cache-card" data-state="empty">
+              <div class="ec-cache-head">
+                <div>
+                  <strong id="vc-ai-cache-title">Baixar modelo IA neural (~28,3 MB)</strong>
+                  <p class="ec-cache-meta" id="vc-ai-cache-meta">Baixado uma única vez e salvo no navegador. Você também pode iniciar a separação direto.</p>
+                </div>
+                <span class="ec-cache-badge" id="vc-ai-cache-badge">Opcional</span>
+              </div>
+              <div class="ec-cache-progress" id="vc-ai-cache-progress" aria-hidden="true">
+                <div class="ec-cache-progress-bar" id="vc-ai-cache-progress-bar"></div>
+              </div>
+              <div class="ec-cache-actions">
+                <button type="button" class="ec-secondary-btn" id="vc-ai-cache-btn">Baixar e salvar modelo</button>
+                <button type="button" class="ec-ghost-btn" id="vc-ai-cache-clear-btn" hidden>Limpar modelo</button>
+              </div>
+            </div>
+
+            <div id="vc-dsp-options" class="field-grid">
+              <div class="field">
+                <label for="vc-strength">Força da separação <span class="field-val" id="vc-strength-val">85%</span></label>
+                <input type="range" id="vc-strength" min="20" max="100" step="1" value="85">
+              </div>
+              <div class="field">
+                <label for="vc-bass">Proteger grave / bumbo <span class="field-val" id="vc-bass-val">150 Hz</span></label>
+                <input type="range" id="vc-bass" min="40" max="320" step="10" value="150">
+              </div>
+              <div class="field">
+                <label for="vc-high">Teto vocal (agudos) <span class="field-val" id="vc-high-val">9,5 kHz</span></label>
+                <input type="range" id="vc-high" min="3500" max="15000" step="250" value="9500">
+              </div>
+              <div class="field">
+                <label for="vc-smooth">Suavização espectral <span class="field-val" id="vc-smooth-val">55%</span></label>
+                <input type="range" id="vc-smooth" min="0" max="100" step="5" value="55">
+              </div>
+            </div>
+          </div>
+
+          <div class="section-block">
+            <div class="block-head">
+              <h2 class="block-title">O que isolar</h2>
+              <div class="field" style="flex-direction:row; align-items:center; gap:8px;">
+                <label for="vc-export-format" style="white-space:nowrap;">Exportar em</label>
+                <select id="vc-export-format" style="min-height:36px; padding:4px 10px;">
+                  <option value="wav" selected>WAV (sem perdas)</option>
+                  <option value="mp3">MP3 (192 kbps)</option>
+                </select>
+              </div>
+            </div>
+            <div class="segmented" role="group" aria-label="Modo de separação">
+              <button type="button" class="seg-btn active" data-vc-mode="both" aria-pressed="true">Vocal + Instrumental</button>
+              <button type="button" class="seg-btn" data-vc-mode="instrumental" aria-pressed="false">Só Instrumental (Karaokê)</button>
+              <button type="button" class="seg-btn" data-vc-mode="vocal" aria-pressed="false">Só Vocal (Acapella)</button>
+            </div>
+          </div>
+
+          <!-- Interactive Stem Mixer & Waveform -->
+          <div class="wave-card" id="vc-mixer-card">
+            <div class="wave-top">
+              <div class="segmented" role="tablist" aria-label="Ouvir faixa">
+                <button type="button" class="seg-btn active" data-vc-listen="original">Original</button>
+                <button type="button" class="seg-btn" data-vc-listen="instrumental">Instrumental</button>
+                <button type="button" class="seg-btn" data-vc-listen="vocal">Vocal</button>
+              </div>
+            </div>
+
+            <div class="wave-canvas-wrap" id="vc-wave-wrap">
+              <canvas id="vc-wave-canvas"></canvas>
+              <span class="wave-hover-time hidden" id="vc-hover-time">00:00.0</span>
+              <div class="wave-empty" id="vc-wave-empty">Carregue uma faixa para ouvir e separar vocal do instrumental</div>
+            </div>
+
+            <div class="transport-bar">
+              <button type="button" class="transport-btn play" id="vc-play-btn" disabled>Reproduzir</button>
+              <button type="button" class="transport-btn" id="vc-back5-btn" disabled>−5s</button>
+              <button type="button" class="transport-btn" id="vc-fwd5-btn" disabled>+5s</button>
+              <button type="button" class="transport-btn" id="vc-loop-btn">Loop</button>
+              <span class="transport-time" id="vc-time-display">00:00.0 / 00:00</span>
+            </div>
+
+            <div class="vc-stem-sliders hidden" id="vc-stem-sliders">
+              <div class="vc-stem-channel">
+                <div class="vc-stem-head">
+                  <span class="vc-stem-name"><span class="vc-dot inst"></span>Instrumental</span>
+                  <span class="field-val" id="vc-inst-gain-val">100%</span>
+                </div>
+                <div class="vc-stem-controls">
+                  <input type="range" id="vc-inst-gain" min="0" max="150" step="1" value="100" aria-label="Volume instrumental">
+                  <button type="button" class="vc-mute-btn" id="vc-inst-mute">Mudo</button>
+                </div>
+              </div>
+              <div class="vc-stem-channel is-vocal">
+                <div class="vc-stem-head">
+                  <span class="vc-stem-name"><span class="vc-dot voc"></span>Vocal</span>
+                  <span class="field-val" id="vc-voc-gain-val">100%</span>
+                </div>
+                <div class="vc-stem-controls">
+                  <input type="range" id="vc-voc-gain" min="0" max="150" step="1" value="100" aria-label="Volume vocal">
+                  <button type="button" class="vc-mute-btn" id="vc-voc-mute">Mudo</button>
+                </div>
+              </div>
+            </div>
+
+            <div class="trim-row">
+              <div class="field">
+                <label for="vc-trim-start">Trecho início (s)</label>
+                <input type="number" id="vc-trim-start" min="0" step="0.1" value="0">
+              </div>
+              <div class="field">
+                <label for="vc-trim-end">Trecho fim (s)</label>
+                <input type="number" id="vc-trim-end" min="0" step="0.1" value="0">
+              </div>
+              <div style="display:flex; gap:8px; flex-wrap:wrap;">
+                <button type="button" class="btn-mini" id="vc-mark-start-btn">Marcar início</button>
+                <button type="button" class="btn-mini" id="vc-mark-end-btn">Marcar fim</button>
+                <button type="button" class="btn-mini" id="vc-reset-trim-btn">Limpar</button>
+              </div>
+            </div>
+            <label class="checkbox-row">
+              <input type="checkbox" id="vc-trim-enable">
+              <span>Processar somente o trecho marcado (mais rápido para testar)</span>
+            </label>
+          </div>
+
+          <div class="actions">
+            <button type="button" class="btn-primary" id="vc-start-btn" disabled>Selecione uma música ou vídeo</button>
+            <button type="button" class="btn-danger hidden" id="vc-cancel-btn">Cancelar</button>
+          </div>
+
+          <div class="vc-downloads-row hidden" id="vc-downloads-row">
+            <button type="button" class="btn-success" id="vc-dl-inst-btn">Baixar Instrumental</button>
+            <button type="button" class="btn-secondary" id="vc-dl-voc-btn">Baixar Vocal</button>
+            <button type="button" class="btn-secondary" id="vc-dl-mix-btn">Baixar Mix atual</button>
+          </div>
+
+          <div class="status-panel" id="vc-status-panel">
+            <div class="status-row">
+              <span class="status-title" id="vc-status-title">Preparando...</span>
+              <span class="status-pct" id="vc-status-pct">0%</span>
+            </div>
+            <div class="progress-track"><div class="progress-bar" id="vc-progress-bar"></div></div>
+            <p class="status-meta" id="vc-status-meta"></p>
+          </div>
+
+          <div class="alert-box" id="vc-alert" role="alert"></div>
+        </div>
+
+        <aside class="panel-side">
+          <h2 class="side-title">Resumo da separação</h2>
+          <ul class="spec-list">
+            <li><span class="spec-k">Motor</span><span class="spec-v accent" id="vc-spec-engine">Rápido (STFT Espectral)</span></li>
+            <li><span class="spec-k">Saída</span><span class="spec-v" id="vc-spec-mode">Vocal + Instrumental</span></li>
+            <li><span class="spec-k">Duração</span><span class="spec-v" id="vc-spec-duration">—</span></li>
+            <li><span class="spec-k">Amostragem</span><span class="spec-v" id="vc-spec-rate">—</span></li>
+            <li><span class="spec-k">Canais</span><span class="spec-v" id="vc-spec-channels">—</span></li>
+            <li><span class="spec-k">Modelo IA</span><span class="spec-v" id="vc-spec-cache">Não baixado</span></li>
+          </ul>
+          <p class="side-note">O modo <strong>Rápido (STFT)</strong> funciona instantaneamente em qualquer celular ou PC, mantendo o grave do bumbo e a abertura estéreo da música.</p>
+          <p class="side-note">O modo <strong>IA Neural (MDX-Net v3)</strong> oferece separação de estúdio real mesmo em vozes com reverberação pesada ou áudios mono. O modelo é baixado uma só vez e fica salvo no navegador.</p>
+          <p class="side-note">Processamento 100% local — funciona inclusive em hospedagem estática como o GitHub Pages.</p>
+        </aside>
+      </div>
+    </section>
   </main>
 
   <footer class="footer">
@@ -1272,6 +1662,8 @@
         <button type="button" data-target="audio">Áudio</button>
         <button type="button" data-target="downloader">Downloader</button>
         <button type="button" data-target="effectcraft">EffectCraft</button>
+        <button type="button" data-target="photocraft">PhotoCraft</button>
+        <button type="button" data-target="vocal">Vocal / Karaokê</button>
       </div>
     </div>
   </footer>
@@ -1284,6 +1676,9 @@
   <script src="./js/tab-audio.js?v=2"></script>
   <script src="./js/tab-downloader.js?v=6"></script>
   <script src="./js/tab-effectcraft.js?v=4"></script>
-  <script src="./js/app-shell.js?v=3"></script>
+  <script src="./js/tab-photocraft.js?v=1"></script>
+  <script src="./js/vocal-dsp.js?v=1"></script>
+  <script src="./js/tab-vocal.js?v=1"></script>
+  <script src="./js/app-shell.js?v=5"></script>
 </body>
 </html>

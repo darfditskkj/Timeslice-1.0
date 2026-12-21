@@ -1,5 +1,5 @@
 (() => {
-  const VALID_TABS = new Set(['home', 'timeslice', 'quality', 'converter', 'upscale', 'audio', 'downloader', 'effectcraft']);
+  const VALID_TABS = new Set(['home', 'timeslice', 'quality', 'converter', 'upscale', 'audio', 'downloader', 'effectcraft', 'photocraft', 'vocal']);
   const initialized = new Set();
 
   const INITIALIZERS = {
@@ -9,7 +9,9 @@
     upscale: () => window.initUpscaleTab && window.initUpscaleTab(),
     audio: () => window.initAudioTab && window.initAudioTab(),
     downloader: () => window.initDownloaderTab && window.initDownloaderTab(),
-    effectcraft: () => window.initEffectCraftTab && window.initEffectCraftTab()
+    effectcraft: () => window.initEffectCraftTab && window.initEffectCraftTab(),
+    photocraft: () => window.initPhotoCraftTab && window.initPhotoCraftTab(),
+    vocal: () => window.initVocalTab && window.initVocalTab()
   };
 
   function getInitialTab() {

@@ -176,6 +176,39 @@ app.use('/effectcraft', express.static(EFFECTCRAFT_DIR, {
   }
 }));
 
+// Serve PhotoCraft Web v0.24.6 (image editor) under /photocraft/
+const PHOTOCRAFT_DIR = path.join(__dirname, 'photocraft');
+
+app.use((req, res, next) => {
+  if (req.method === 'GET' && req.path === '/photocraft') {
+    const qs = req.url.includes('?') ? req.url.slice(req.url.indexOf('?')) : '';
+    return res.redirect(302, `/photocraft/${qs}`);
+  }
+  return next();
+});
+
+app.use('/photocraft', express.static(PHOTOCRAFT_DIR, {
+  index: 'index.html',
+  dotfiles: 'deny',
+  setHeaders: (res, filePath) => {
+    res.setHeader('Cross-Origin-Resource-Policy', 'same-origin');
+    const lower = filePath.toLowerCase();
+    const base = path.basename(lower);
+    if (lower.endsWith('.js')) {
+      res.setHeader('Content-Type', 'text/javascript; charset=utf-8');
+      res.setHeader('Cache-Control', base.includes('photocraft-web-boot-') ? 'public, max-age=31536000, immutable' : 'no-cache');
+    } else if (lower.endsWith('.wasm')) {
+      res.setHeader('Content-Type', 'application/wasm');
+      res.setHeader('Cache-Control', base.includes('photocraft-web-boot-') ? 'public, max-age=31536000, immutable' : 'no-cache');
+    } else if (/\.part-[a-z]{2}$/.test(lower)) {
+      res.setHeader('Content-Type', 'application/octet-stream');
+      res.setHeader('Cache-Control', 'public, max-age=31536000, immutable');
+    } else if (lower.endsWith('.html') || lower.endsWith('.json') || lower.endsWith('.txt') || lower.endsWith('.webmanifest')) {
+      res.setHeader('Cache-Control', 'no-cache');
+    }
+  }
+}));
+
 // Explicit allow-list for local browser AI image upscaling assets (COEP same-origin safe)
 const vendorFiles = new Map([
   ['/vendor/tfjs/tf.min.js', ['node_modules/@tensorflow/tfjs/dist/tf.min.js', 'application/javascript']],
