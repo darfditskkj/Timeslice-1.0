@@ -3,6 +3,42 @@ window.initDownloaderTab = function initDownloaderTab() {
   const $ = (id) => document.getElementById(id);
 
   const REMOTE_API_STORAGE_KEY = 'timeslice.downloader.remoteApi.v1';
+  const CLIENT_ID_STORAGE_KEY = 'timeslice.downloader.clientId.v1';
+
+  function getOrCreateClientId() {
+    try {
+      const existing = localStorage.getItem(CLIENT_ID_STORAGE_KEY);
+      if (existing && /^[a-zA-Z0-9_-]{8,64}$/.test(existing)) return existing;
+      const bytes = new Uint8Array(12);
+      crypto.getRandomValues(bytes);
+      const id = Array.from(bytes, (b) => b.toString(16).padStart(2, '0')).join('');
+      localStorage.setItem(CLIENT_ID_STORAGE_KEY, id);
+      return id;
+    } catch {
+      return `tab_${Math.random().toString(36).slice(2, 14)}`;
+    }
+  }
+
+  const queueClientId = getOrCreateClientId();
+
+  function unwrapApiData(data) {
+    if (data && typeof data === 'object' && !Array.isArray(data) && data.data && typeof data.data === 'object') {
+      return data.data;
+    }
+    return data;
+  }
+
+  function extractApiError(parsed, res, fallback) {
+    const d = parsed && parsed.data;
+    if (d && typeof d === 'object') {
+      if (typeof d.error === 'string' && d.error.trim()) return d.error.trim();
+      if (d.error && typeof d.error === 'object' && typeof d.error.message === 'string' && d.error.message.trim()) {
+        return d.error.message.trim();
+      }
+      if (typeof d.message === 'string' && d.message.trim()) return d.message.trim();
+    }
+    return S.friendlyHttpError(res, parsed, fallback);
+  }
 
   const el = {
     urlInput: $('dl-url-input'),
@@ -43,6 +79,8 @@ window.initDownloaderTab = function initDownloaderTab() {
     specPlatform: $('dl-spec-platform'),
     specDuration: $('dl-spec-duration'),
     specOutput: $('dl-spec-output'),
+    specApi: $('dl-spec-api'),
+    specQueue: $('dl-spec-queue'),
     engineNote: $('dl-engine-note'),
     serverBanner: $('dl-server-banner'),
     remotePanel: $('dl-remote-panel'),
@@ -87,7 +125,8 @@ window.initDownloaderTab = function initDownloaderTab() {
     aborted: false,
     jobId: null,
     pollTimer: null,
-    backendMode: 'checking', // 'checking' | 'local' | 'remote-timeslice' | 'remote-cobalt' | 'static'
+    queueTimer: null,
+    backendMode: 'default-remote', // 'default-remote' | 'remote-timeslice' | 'remote-cobalt'
     remoteApi: {
       url: '',
       type: 'auto',
@@ -190,11 +229,37 @@ window.initDownloaderTab = function initDownloaderTab() {
   }
 
   function apiEndpoint(path) {
-    return `${getApiBase()}${path}`;
+    if (state.backendMode === 'default-remote') {
+      return path.replace(/^\/api\/download(?=\/|$)/, '/api/remote-download');
+    }
+    return `${state.backendMode === 'remote-timeslice' ? state.remoteApi.url : ''}${path}`;
+  }
+
+  function buildApiHeaders(extra = {}) {
+    const headers = { ...extra };
+    if (state.backendMode === 'default-remote') {
+      headers['X-Queue-Client-Id'] = queueClientId;
+    }
+    return headers;
+  }
+
+  function updateQueueSpecs(info = {}) {
+    if (state.backendMode !== 'default-remote') {
+      if (el.specApi) el.specApi.textContent = state.backendMode === 'remote-cobalt' ? 'Própria (Cobalt)' : 'Própria (sem fila)';
+      if (el.specQueue) el.specQueue.textContent = 'Sem fila';
+      return;
+    }
+    if (el.specApi) el.specApi.textContent = 'Padrão (Render)';
+    if (el.specQueue) {
+      const active = Number.isFinite(Number(info.queueActive)) ? Number(info.queueActive) : 0;
+      const max = Number.isFinite(Number(info.queueMax)) ? Number(info.queueMax) : 5;
+      const waiting = Number.isFinite(Number(info.queueWaiting)) ? Number(info.queueWaiting) : 0;
+      el.specQueue.textContent = waiting > 0 ? `${active}/${max} · ${waiting} na espera` : `${active}/${max} ativos`;
+    }
   }
 
   function hasServerBackend() {
-    return state.backendMode === 'local' || state.backendMode === 'remote-timeslice';
+    return state.backendMode === 'default-remote' || state.backendMode === 'remote-timeslice';
   }
 
   function isCobaltMode() {
@@ -532,13 +597,14 @@ window.initDownloaderTab = function initDownloaderTab() {
           signal: controller.signal
         });
         const parsed = await S.readJsonSafe(res);
-        if (res.ok && parsed.data && (Array.isArray(parsed.data.platforms) || parsed.data.limits)) {
+        const body = unwrapApiData(parsed.data);
+        if (res.ok && body && (Array.isArray(body.platforms) || body.limits)) {
           return {
             ok: true,
             mode: 'remote-timeslice',
             url: base,
             type: 'timeslice',
-            cookiesConfigured: Boolean(parsed.data.cookiesConfigured)
+            cookiesConfigured: Boolean(body.cookiesConfigured)
           };
         }
         return null;
@@ -612,18 +678,14 @@ window.initDownloaderTab = function initDownloaderTab() {
     };
   }
 
-  function applyRemoteStatusUI({ connected = false, label = 'Não configurada', note = '' } = {}) {
+  function applyRemoteStatusUI({ connected = false, label = 'Usando API padrão', note = '' } = {}) {
     if (el.apiStatus) el.apiStatus.textContent = label;
     if (el.apiClearBtn) el.apiClearBtn.classList.toggle('hidden', !state.remoteApi.url);
-    if (el.serverBanner) {
-      el.serverBanner.classList.toggle('hidden', connected);
-    }
-    if (el.remotePanel) {
-      el.remotePanel.classList.toggle('hidden', state.backendMode === 'local');
-    }
+    if (el.remotePanel) el.remotePanel.classList.remove('hidden');
     if (note && el.engineNote) {
       el.engineNote.textContent = note;
     }
+    updateQueueSpecs({});
   }
 
   async function requestCobaltDownload(rawUrl, controller) {
@@ -961,10 +1023,12 @@ window.initDownloaderTab = function initDownloaderTab() {
     el.previewSub.textContent = subParts.join(' · ') || 'Informações disponíveis';
 
     state.thumbRetryDone = false;
-    const isProxiedThumb = info.thumbnailUrl && /^\/api\/download\/thumb\/[a-f0-9]{32}$/.test(info.thumbnailUrl);
+    const isProxiedThumb = info.thumbnailUrl && /^\/api\/(?:remote-)?download\/thumb\/[a-f0-9]{16,64}$/i.test(info.thumbnailUrl);
     const isTwimgThumb = info.thumbnailUrl && isSafeTwimgUrl(info.thumbnailUrl, 'pbs.twimg.com');
     if (isProxiedThumb || isTwimgThumb) {
-      const thumbSrc = isProxiedThumb ? apiEndpoint(info.thumbnailUrl) : info.thumbnailUrl;
+      const thumbSrc = isProxiedThumb
+        ? (info.thumbnailUrl.startsWith('/api/remote-download/') ? info.thumbnailUrl : apiEndpoint(info.thumbnailUrl))
+        : info.thumbnailUrl;
       if (isTwimgThumb) {
         el.thumbImg.removeAttribute('crossorigin');
       } else {
@@ -1045,23 +1109,19 @@ window.initDownloaderTab = function initDownloaderTab() {
           isLive: false,
           qualities: ['2160', '1440', '1080', '720', '480', '360']
         };
-      } else if (state.backendMode === 'static') {
-        focusRemotePanelForSetup();
-        throw new Error(staticBackendMessage());
       } else {
         const res = await fetch(apiEndpoint('/api/download/probe'), {
           method: 'POST',
-          headers: { 'Content-Type': 'application/json' },
+          headers: buildApiHeaders({ 'Content-Type': 'application/json' }),
           body: JSON.stringify({ url: raw })
         });
         const parsed = await S.readJsonSafe(res);
-        if (res.status === 404 || res.status === 405 || (res.ok && !parsed.data)) {
-          focusRemotePanelForSetup();
-          throw new Error(staticBackendMessage());
-        } else if (!res.ok || !parsed.data) {
-          throw new Error(S.friendlyHttpError(res, parsed, 'Não foi possível analisar este link.'));
-        } else {
-          data = parsed.data;
+        if (!res.ok || !parsed.data) {
+          throw new Error(extractApiError(parsed, res, 'Não foi possível analisar este link.'));
+        }
+        data = unwrapApiData(parsed.data);
+        if (data && typeof data === 'object') {
+          updateQueueSpecs(data);
         }
       }
 
@@ -1094,13 +1154,17 @@ window.initDownloaderTab = function initDownloaderTab() {
     state.pollTimer = setTimeout(async () => {
       if (state.aborted || state.jobId !== jobId) return;
       try {
-        const res = await fetch(apiEndpoint(`/api/download/jobs/${jobId}`));
+        const res = await fetch(apiEndpoint(`/api/download/jobs/${jobId}`), {
+          headers: buildApiHeaders()
+        });
         const parsed = await S.readJsonSafe(res);
         if (!res.ok || !parsed.data) {
-          throw new Error(S.friendlyHttpError(res, parsed, 'Erro ao consultar progresso do download.'));
+          throw new Error(extractApiError(parsed, res, 'Erro ao consultar progresso do download.'));
         }
-        const job = parsed.data;
-        if (job.status === 'completed') {
+        const job = unwrapApiData(parsed.data);
+        updateQueueSpecs(job);
+        const jobStatus = String(job.status || '').toLowerCase();
+        if (jobStatus === 'completed' || jobStatus === 'done') {
           state.busy = false;
           state.jobId = null;
           el.cancelBtn.classList.add('hidden');
@@ -1108,9 +1172,9 @@ window.initDownloaderTab = function initDownloaderTab() {
           renderAudioFormatChoices();
           syncStartButton();
 
-          if (job.downloadUrl && /^\/api\/download\/jobs\/[a-f0-9-]{36}\/file$/.test(job.downloadUrl)) {
+          if (job.downloadUrl && /^\/api\/(?:remote-)?download\/jobs\/(?:q-)?[a-zA-Z0-9-]{8,64}\/file$/.test(job.downloadUrl)) {
             revokeLastObjectUrl();
-            const fullUrl = apiEndpoint(job.downloadUrl);
+            const fullUrl = job.downloadUrl.startsWith('/api/remote-download/') ? job.downloadUrl : apiEndpoint(job.downloadUrl);
             setDownloadLink(fullUrl, job.downloadName || 'video', {
               external: state.backendMode === 'remote-timeslice' && isIOSDevice
             });
@@ -1125,8 +1189,9 @@ window.initDownloaderTab = function initDownloaderTab() {
           );
           return;
         }
-        if (job.status === 'error') {
-          throw new Error(job.error || 'Falha ao baixar o vídeo.');
+        if (jobStatus === 'error' || jobStatus === 'failed') {
+          const errMsg = typeof job.error === 'string' ? job.error : (job.error && job.error.message);
+          throw new Error(errMsg || 'Falha ao baixar o vídeo.');
         }
 
         const metaParts = [];
@@ -1363,14 +1428,9 @@ window.initDownloaderTab = function initDownloaderTab() {
         return;
       }
 
-      if (state.backendMode === 'static') {
-        focusRemotePanelForSetup();
-        throw new Error(staticBackendMessage());
-      }
-
       const res = await fetch(apiEndpoint('/api/download/jobs'), {
         method: 'POST',
-        headers: { 'Content-Type': 'application/json' },
+        headers: buildApiHeaders({ 'Content-Type': 'application/json' }),
         body: JSON.stringify({
           url: raw,
           title: state.probed ? state.probed.title : '',
@@ -1382,16 +1442,18 @@ window.initDownloaderTab = function initDownloaderTab() {
         })
       });
       const parsed = await S.readJsonSafe(res);
-      if (res.status === 404 || res.status === 405 || (res.ok && !parsed.data)) {
-        focusRemotePanelForSetup();
-        throw new Error(staticBackendMessage());
+      const jobData = unwrapApiData(parsed.data);
+      const resolvedId = jobData && (jobData.jobId || jobData.id);
+      if (!res.ok || !resolvedId) {
+        throw new Error(extractApiError(parsed, res, 'Não foi possível iniciar o download.'));
       }
-      if (!res.ok || !parsed.data || !parsed.data.jobId) {
-        throw new Error(S.friendlyHttpError(res, parsed, 'Não foi possível iniciar o download.'));
-      }
-      state.jobId = parsed.data.jobId;
+      updateQueueSpecs(jobData);
+      state.jobId = resolvedId;
       el.urlInput.value = '';
       updatePlatformIndicators();
+      if (jobData.queuePosition > 0 && String(resolvedId).startsWith('q-')) {
+        setProgress(0, jobData.stage || `Na fila compartilhada (#${jobData.queuePosition})`, 'Até 5 pessoas por vez · conecte sua própria API abaixo para não pegar fila.');
+      }
       pollJob(state.jobId);
     } catch (err) {
       state.busy = false;
@@ -1420,7 +1482,10 @@ window.initDownloaderTab = function initDownloaderTab() {
     }
     if (state.jobId && hasServerBackend()) {
       try {
-        await fetch(apiEndpoint(`/api/download/jobs/${state.jobId}`), { method: 'DELETE' });
+        await fetch(apiEndpoint(`/api/download/jobs/${state.jobId}`), {
+          method: 'DELETE',
+          headers: buildApiHeaders()
+        });
       } catch {}
       state.jobId = null;
     }
@@ -1466,20 +1531,20 @@ window.initDownloaderTab = function initDownloaderTab() {
       syncRemoteApiInputs();
 
       const label = result.mode === 'remote-cobalt'
-        ? 'Conectada (Cobalt)'
-        : 'Conectada (TimeSlice)';
+        ? 'API própria (Cobalt · sem fila)'
+        : 'API própria (sem fila)';
       applyRemoteStatusUI({
         connected: true,
         label,
         note: result.mode === 'remote-cobalt'
-          ? 'API remota Cobalt ativa: YouTube, Instagram e Twitter / X funcionam sem servidor local.'
-          : 'Servidor remoto TimeSlice ativo: YouTube, Instagram e Twitter / X funcionam sem npm start local.'
+          ? 'API própria Cobalt conectada: downloads diretos sem entrar na fila compartilhada.'
+          : 'Sua API remota própria está ativa: downloads diretos sem entrar na fila compartilhada.'
       });
-      S.setAlert(el.alertBox, 'success', `API remota conectada (${label})! Agora YouTube, Instagram e Twitter / X funcionam direto desta página.`);
+      S.setAlert(el.alertBox, 'success', `API própria conectada (${label})! Agora você baixa sem fila.`);
     } finally {
       if (el.apiSaveBtn) {
         el.apiSaveBtn.disabled = false;
-        el.apiSaveBtn.textContent = 'Conectar';
+        el.apiSaveBtn.textContent = 'Usar minha API';
       }
     }
   }
@@ -1488,22 +1553,59 @@ window.initDownloaderTab = function initDownloaderTab() {
     state.remoteApi = { url: '', type: 'auto', key: '' };
     saveRemoteApiConfig(null);
     syncRemoteApiInputs();
-    state.backendMode = 'static';
+    state.backendMode = 'default-remote';
     applyRemoteStatusUI({
-      connected: false,
-      label: 'Não configurada',
-      note: 'Conecte uma API remota acima para baixar vídeos do YouTube, Instagram e Twitter / X.'
+      connected: true,
+      label: 'Usando API padrão',
+      note: 'Usando a API remota padrão com fila compartilhada de até 5 pessoas por vez.'
     });
-    S.setAlert(el.alertBox, 'info', 'API remota removida. Conecte uma URL de API remota para voltar a baixar vídeos.');
+    void refreshDefaultQueueCapabilities();
+    S.setAlert(el.alertBox, 'info', 'Voltando para a API remota padrão (fila compartilhada de até 5 pessoas por vez).');
   }
 
-  function applyStaticModeNotice() {
-    state.backendMode = 'static';
+  function startQueueTicker() {
+    if (state.queueTimer) return;
+    state.queueTimer = setInterval(async () => {
+      if (state.backendMode !== 'default-remote') return;
+      try {
+        const res = await fetch('/api/remote-download/queue-status', {
+          cache: 'no-store',
+          headers: buildApiHeaders()
+        });
+        if (!res.ok) return;
+        const parsed = await S.readJsonSafe(res);
+        if (parsed.data) updateQueueSpecs(parsed.data);
+      } catch {
+        // Ignore transient polling error
+      }
+    }, 12000);
+  }
+
+  async function refreshDefaultQueueCapabilities() {
+    state.backendMode = 'default-remote';
     applyRemoteStatusUI({
-      connected: false,
-      label: 'Não configurada',
-      note: 'Todos os downloads de vídeo e áudio usam somente a API remota configurada acima.'
+      connected: true,
+      label: 'Usando API padrão',
+      note: 'Usando a API remota padrão (Render) com fila compartilhada de até 5 pessoas por vez. Quer baixar sem fila? Conecte sua própria API abaixo.'
     });
+    startQueueTicker();
+    try {
+      const res = await fetch('/api/remote-download/capabilities', {
+        cache: 'no-store',
+        headers: buildApiHeaders()
+      });
+      const parsed = await S.readJsonSafe(res);
+      if (res.ok && parsed.data) {
+        updateQueueSpecs(parsed.data);
+        if (parsed.data.waking) {
+          el.engineNote.textContent = 'A API padrão no Render está acordando (pode levar ~30s na primeira requisição). Se preferir sem fila e dedicada, conecte sua própria API abaixo.';
+        } else if (parsed.data.cookiesConfigured) {
+          el.engineNote.textContent = 'API padrão online com cookies configurados e fila de até 5 pessoas por vez.';
+        }
+      }
+    } catch {
+      // Keep default-remote active
+    }
   }
 
   async function trySavedOrQueryRemoteApi() {
@@ -1515,13 +1617,13 @@ window.initDownloaderTab = function initDownloaderTab() {
       : saved;
 
     if (!candidate || !candidate.url) {
-      applyStaticModeNotice();
+      await refreshDefaultQueueCapabilities();
       return;
     }
 
     state.remoteApi = candidate;
     syncRemoteApiInputs();
-    if (el.apiStatus) el.apiStatus.textContent = 'Conectando...';
+    if (el.apiStatus) el.apiStatus.textContent = 'Conectando API própria...';
 
     const result = await probeRemoteApiConfig(candidate.url, candidate.type, candidate.key);
     if (result.ok) {
@@ -1533,21 +1635,19 @@ window.initDownloaderTab = function initDownloaderTab() {
       state.backendMode = result.mode;
       saveRemoteApiConfig(state.remoteApi);
       syncRemoteApiInputs();
-      const label = result.mode === 'remote-cobalt' ? 'Conectada (Cobalt)' : 'Conectada (TimeSlice)';
+      const label = result.mode === 'remote-cobalt' ? 'API própria (Cobalt · sem fila)' : 'API própria (sem fila)';
       applyRemoteStatusUI({
         connected: true,
         label,
         note: result.mode === 'remote-cobalt'
-          ? 'API remota Cobalt conectada: YouTube, Instagram e Twitter / X funcionam sem servidor local.'
-          : 'Servidor remoto TimeSlice conectado: YouTube, Instagram e Twitter / X funcionam sem npm start local.'
+          ? 'API própria Cobalt conectada: downloads diretos sem fila compartilhada.'
+          : 'Sua API remota própria está ativa: downloads diretos sem fila compartilhada.'
       });
     } else {
-      state.backendMode = 'static';
-      applyRemoteStatusUI({
-        connected: false,
-        label: 'Indisponível',
-        note: 'A API remota salva não respondeu. Verifique a URL acima para analisar e baixar vídeos.'
-      });
+      state.remoteApi = { url: '', type: 'auto', key: '' };
+      syncRemoteApiInputs();
+      await refreshDefaultQueueCapabilities();
+      if (el.apiStatus) el.apiStatus.textContent = 'API própria falhou — usando padrão';
     }
   }
 

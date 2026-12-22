@@ -15,11 +15,23 @@ import {
   cancelJob,
   markJobDownloaded
 } from './converter-service.js';
+import {
+  initRemoteDownloadProxy,
+  handleRemoteCapabilities,
+  handleQueueStatus,
+  handleRemoteProbe,
+  handleRemoteThumb,
+  handleRemoteCreateJob,
+  handleRemoteGetJob,
+  handleRemoteJobFile,
+  handleRemoteCancelJob
+} from './remote-download-proxy.js';
 
 const __filename = fileURLToPath(import.meta.url);
 const __dirname = path.dirname(__filename);
 
 initTempStorage();
+initRemoteDownloadProxy();
 
 const app = express();
 const PORT = 3000;
@@ -385,7 +397,15 @@ app.delete('/api/convert/jobs/:id', (req, res) => {
   res.json({ removed });
 });
 
-// Video downloads use only the remote API configured in the Downloader tab.
+// Default remote download API proxy (https://timeslice-api.onrender.com) with 5-user shared queue
+app.get('/api/remote-download/capabilities', handleRemoteCapabilities);
+app.get('/api/remote-download/queue-status', handleQueueStatus);
+app.post('/api/remote-download/probe', express.json({ limit: '8kb' }), handleRemoteProbe);
+app.get('/api/remote-download/thumb/:token', handleRemoteThumb);
+app.post('/api/remote-download/jobs', express.json({ limit: '8kb' }), handleRemoteCreateJob);
+app.get('/api/remote-download/jobs/:id', handleRemoteGetJob);
+app.get('/api/remote-download/jobs/:id/file', handleRemoteJobFile);
+app.delete('/api/remote-download/jobs/:id', handleRemoteCancelJob);
 
 app.use((req, res) => {
   if (req.path.startsWith('/api/')) {

@@ -1167,52 +1167,6 @@
 
       <div class="workspace">
         <div class="panel">
-          <p class="info-inline warn hidden" id="dl-server-banner" role="status" style="margin-bottom: 16px;">
-            Todos os downloads de vídeo e áudio (<strong>YouTube, Instagram e Twitter / X</strong>) usam somente a <strong>API remota</strong>. Conecte seu servidor TimeSlice online ou instância Cobalt abaixo.
-          </p>
-
-          <div class="section-block" id="dl-remote-panel" style="margin-top: 0; margin-bottom: 18px; padding-top: 0; border-top: none;">
-            <div class="block-head" style="margin-bottom: 10px;">
-              <h2 class="block-title">API remota</h2>
-              <span class="block-sub" id="dl-api-status">Não configurada</span>
-            </div>
-            <div class="dl-url-row">
-              <input
-                type="url"
-                id="dl-api-url-input"
-                class="dl-url-input"
-                placeholder="https://seu-servidor-online.com"
-                autocomplete="off"
-                spellcheck="false"
-                inputmode="url"
-              >
-              <button type="button" class="btn-primary" id="dl-api-save-btn">Conectar</button>
-              <button type="button" class="btn-secondary hidden" id="dl-api-clear-btn">Limpar</button>
-            </div>
-            <div class="field-grid" style="margin-top: 10px;">
-              <div class="field">
-                <label for="dl-api-type-select">Tipo de API</label>
-                <select id="dl-api-type-select">
-                  <option value="auto" selected>Auto-detectar</option>
-                  <option value="timeslice">TimeSlice (server.js)</option>
-                  <option value="cobalt">Cobalt compatível</option>
-                </select>
-              </div>
-              <div class="field">
-                <label for="dl-api-key-input">Chave API (opcional)</label>
-                <input
-                  type="password"
-                  id="dl-api-key-input"
-                  class="dl-url-input"
-                  placeholder="Somente se a API exigir chave"
-                  autocomplete="off"
-                  spellcheck="false"
-                >
-              </div>
-            </div>
-            <p class="side-note" style="margin-top: 8px;">Salvo apenas neste navegador. Também aceita o parâmetro <strong>?api=https://...</strong> na URL para abrir já conectado no celular ou iOS.</p>
-          </div>
-
           <div class="block-head" style="margin-bottom: 10px;">
             <h2 class="block-title">Link do vídeo ou publicação</h2>
             <span class="block-sub" id="dl-detected-label">Aguardando URL</span>
@@ -1324,6 +1278,53 @@
           </div>
 
           <div class="alert-box" id="dl-alert" role="alert"></div>
+
+          <div class="section-block" id="dl-remote-panel" style="margin-top: 28px;">
+            <div class="block-head" style="margin-bottom: 8px;">
+              <h2 class="block-title">Quer baixar sem fila? Use sua própria API</h2>
+              <span class="block-sub" id="dl-api-status">Usando API padrão</span>
+            </div>
+            <p class="info-inline" id="dl-server-banner" style="margin-bottom: 14px;">
+              Por padrão, este app já usa minha <strong>API remota oficial</strong> automaticamente — você não precisa configurar nada. Para não sobrecarregar o servidor, existe uma <strong>fila compartilhada de até 5 pessoas por vez</strong>. Se você quiser baixar <strong>sem pegar fila</strong>, hospede sua própria API (recomendamos o <a href="https://render.com" target="_blank" rel="noopener noreferrer" style="color: #8ab4ff; text-decoration: underline;"><strong>Render</strong></a>) e cole o link abaixo.
+            </p>
+            <div class="dl-url-row">
+              <input
+                type="url"
+                id="dl-api-url-input"
+                class="dl-url-input"
+                placeholder="https://sua-api.onrender.com"
+                autocomplete="off"
+                spellcheck="false"
+                inputmode="url"
+              >
+              <button type="button" class="btn-secondary" id="dl-api-save-btn">Usar minha API</button>
+              <button type="button" class="btn-secondary hidden" id="dl-api-clear-btn">Voltar para API padrão</button>
+            </div>
+            <div class="field-grid" style="margin-top: 10px;">
+              <div class="field">
+                <label for="dl-api-type-select">Tipo de API</label>
+                <select id="dl-api-type-select">
+                  <option value="auto" selected>Auto-detectar</option>
+                  <option value="timeslice">TimeSlice (timeslice-api / server.js)</option>
+                  <option value="cobalt">Cobalt compatível</option>
+                </select>
+              </div>
+              <div class="field">
+                <label for="dl-api-key-input">Chave API (opcional)</label>
+                <input
+                  type="password"
+                  id="dl-api-key-input"
+                  class="dl-url-input"
+                  placeholder="Somente se a sua API exigir chave"
+                  autocomplete="off"
+                  spellcheck="false"
+                >
+              </div>
+            </div>
+            <p class="side-note" style="margin-top: 8px;">
+              Salvo apenas neste navegador (aceita também <strong>?api=https://...</strong> na URL). Indicação de hospedagem gratuita para subir sua própria API e fugir da fila: <a href="https://render.com" target="_blank" rel="noopener noreferrer" style="color: #8ab4ff; text-decoration: underline;">render.com</a> (use a pasta <strong>timeslice-api/</strong> deste projeto como Web Service Docker).
+            </p>
+          </div>
         </div>
 
         <aside class="panel-side">
@@ -1332,11 +1333,12 @@
             <li><span class="spec-k">Plataforma</span><span class="spec-v" id="dl-spec-platform">—</span></li>
             <li><span class="spec-k">Duração</span><span class="spec-v" id="dl-spec-duration">—</span></li>
             <li><span class="spec-k">Saída</span><span class="spec-v accent" id="dl-spec-output">MP4 · Máxima</span></li>
-            <li><span class="spec-k">Limite</span><span class="spec-v">1,5 GB · 3 h</span></li>
-            <li><span class="spec-k">Simultâneos</span><span class="spec-v">2 downloads</span></li>
+            <li><span class="spec-k">API ativa</span><span class="spec-v" id="dl-spec-api">Padrão (Render)</span></li>
+            <li><span class="spec-k">Fila</span><span class="spec-v" id="dl-spec-queue">0/5 ativos</span></li>
+            <li><span class="spec-k">Limite</span><span class="spec-v">500 MB · 3 h</span></li>
           </ul>
-          <p class="side-note">Os arquivos são baixados em pasta temporária isolada no servidor e removidos automaticamente após o envio.</p>
-          <p class="side-note" id="dl-engine-note">Links privados, restritos ou bloqueados por verificação anti-robô na nuvem podem exigir cookies configurados no servidor ou execução local.</p>
+          <p class="side-note">A API padrão atende até 5 pessoas por vez em fila automática. Para downloads sem fila, conecte sua própria API no final da aba.</p>
+          <p class="side-note" id="dl-engine-note">Links privados, restritos ou bloqueados por verificação anti-robô na nuvem podem exigir cookies configurados no servidor.</p>
         </aside>
       </div>
     </section>
