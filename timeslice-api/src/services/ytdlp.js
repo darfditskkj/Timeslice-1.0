@@ -1,5 +1,6 @@
 import { spawn } from 'child_process';
 import fs from 'fs';
+import path from 'path';
 import {
   config,
   ALLOWED_AUDIO_BITRATES,
@@ -77,6 +78,10 @@ export function getCommonYtDlpArgs() {
     '--socket-timeout', '20',
     '--js-runtimes', 'node'
   ];
+
+  if (config.ffmpegPath && config.ffmpegPath !== 'ffmpeg' && path.isAbsolute(config.ffmpegPath)) {
+    args.push('--ffmpeg-location', path.dirname(config.ffmpegPath));
+  }
 
   const cookiesPath = getActiveCookiesPath();
   if (cookiesPath) {

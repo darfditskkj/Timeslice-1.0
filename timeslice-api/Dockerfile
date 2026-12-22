@@ -8,16 +8,22 @@ ENV NODE_ENV=production \
     PYTHONUNBUFFERED=1
 
 # Instala Python 3, FFmpeg (inclui ffprobe), certificados SSL e yt-dlp atualizado
-RUN apt-get update && apt-get install -y --no-install-recommends \
+RUN set -eu && apt-get update && apt-get install -y --no-install-recommends \
       python3 \
       ffmpeg \
       ca-certificates \
       curl \
     && curl -fsSL https://github.com/yt-dlp/yt-dlp/releases/latest/download/yt-dlp -o /usr/local/bin/yt-dlp \
     && curl -fsSL https://github.com/yt-dlp/yt-dlp/releases/latest/download/SHA2-256SUMS -o /tmp/SHA2-256SUMS \
-    && cd /tmp && grep -E '^[a-f0-9]{64}[[:space:]]+yt-dlp$' SHA2-256SUMS | awk '{print $1 "  /usr/local/bin/yt-dlp"}' | sha256sum -c - \
+    && EXPECTED_SHA="$(grep -E '^[a-f0-9]{64}[[:space:]]+yt-dlp$' /tmp/SHA2-256SUMS | awk '{print $1}' | head -n 1)" \
+    && test -n "$EXPECTED_SHA" \
+    && echo "${EXPECTED_SHA}  /usr/local/bin/yt-dlp" | sha256sum -c - \
     && chmod a+rx /usr/local/bin/yt-dlp \
     && rm -f /tmp/SHA2-256SUMS \
+    && python3 --version \
+    && yt-dlp --version \
+    && ffmpeg -version | head -n 1 \
+    && ffprobe -version | head -n 1 \
     && apt-get purge -y --auto-remove curl \
     && rm -rf /var/lib/apt/lists/*
 

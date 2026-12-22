@@ -307,11 +307,13 @@ function findFinishedFile(jobDir) {
       continue;
     }
     if (stat.isFile() && stat.size > 0) {
-      candidates.push({ name, full, size: stat.size });
+      candidates.push({ name, full, size: stat.size, isFragment: /\.f\d{1,5}\.[^.]+$/i.test(name) });
     }
   }
-  candidates.sort((a, b) => b.size - a.size);
-  return candidates[0] || null;
+  const merged = candidates.filter((c) => !c.isFragment);
+  const pool = merged.length > 0 ? merged : candidates;
+  pool.sort((a, b) => b.size - a.size);
+  return pool[0] || null;
 }
 
 function handleProgressLine(job, rawLine) {

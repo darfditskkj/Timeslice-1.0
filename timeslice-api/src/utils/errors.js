@@ -51,5 +51,11 @@ export function translateYtDlpError(stderr, platformLabel = 'a plataforma') {
   if (msg.includes('timed out') || msg.includes('timeout')) {
     return `Tempo esgotado ao acessar ${platformLabel}. Tente novamente.`;
   }
+  if (msg.includes('ffprobe') || msg.includes('ffmpeg') || msg.includes('postprocess')) {
+    return 'Não foi possível converter ou juntar as faixas de áudio e vídeo deste arquivo.';
+  }
+  if (msg.includes('requested format is not available')) {
+    return 'A qualidade ou formato selecionado não está disponível para este link. Tente "Máxima" ou outro formato.';
+  }
   return `Não foi possível processar este link de ${platformLabel}. Confirme se ele é público e contém mídia válida.`;
 }

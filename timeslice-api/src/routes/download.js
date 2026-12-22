@@ -179,6 +179,10 @@ downloadRouter.get('/jobs/:id/file', (req, res) => {
   res.setHeader('Cross-Origin-Resource-Policy', 'cross-origin');
 
   const stream = fs.createReadStream(safePath);
+  const cleanupStream = () => {
+    if (!stream.destroyed) stream.destroy();
+  };
+  res.on('close', cleanupStream);
   stream.on('end', () => markJobDownloaded(job));
   stream.on('error', () => {
     if (!res.headersSent) res.status(500).json({ error: 'Erro ao ler o arquivo baixado.' });
