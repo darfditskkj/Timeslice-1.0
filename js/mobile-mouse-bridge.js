@@ -34,6 +34,9 @@
     pt: {
       mousePill: 'Mouse',
       left: 'Esq',
+      hold: 'Arrastar',
+      lockHold: 'Travar',
+      releaseHold: 'Soltar',
       right: 'Dir',
       pan: 'Pan',
       cursor: 'Cursor',
@@ -45,24 +48,64 @@
       del: 'Del',
       esc: 'Esc',
       more: 'Mais',
-      help: 'Gestos',
+      help: 'Tutorial',
       hide: 'Ocultar',
-      helpTitle: 'Controles de mouse por toque',
-      gestures: [
-        ['1 toque', 'Clique esquerdo (ou botão ativo)'],
-        ['2 toques rápidos', 'Duplo clique'],
-        ['Toque com 2 dedos', 'Mostrar opções (botão direito)'],
-        ['Segurar 1 dedo', 'Mostrar opções (botão direito)'],
-        ['Arrastar 2 dedos', 'Rolar / mover a tela (Pan)'],
-        ['Pinça (2 dedos)', 'Aproximar / afastar (Zoom)'],
-        ['Toque com 3 dedos', 'Desfazer (Ctrl+Z)'],
-        ['Modo Cursor', 'Arraste para mirar e use Clique/Opções']
-      ],
-      close: 'Fechar'
+      tutorialBtn: 'Tutorial',
+      tutKicker: 'Guia rápido',
+      tutTitle: 'Tutorial do Editor no Celular',
+      prev: 'Anterior',
+      next: 'Próximo',
+      done: 'Entendi',
+      close: 'Fechar',
+      steps: [
+        {
+          title: '1. Cliques e menu de opções',
+          desc: 'Use os dedos como um mouse real direto sobre o editor:',
+          items: [
+            ['1 toque rápido', 'Clique esquerdo (selecionar / usar ferramenta)'],
+            ['2 toques rápidos', 'Duplo clique (abrir / editar item)'],
+            ['Toque com 2 dedos', 'Abre as opções (botão direito)'],
+            ['Segurar 1 dedo', 'Também abre o menu de opções']
+          ]
+        },
+        {
+          title: '2. Segurar e arrastar (Arrastar / Travar)',
+          desc: 'Perfeito para mover camadas, clipes, seleções e nós sem erro:',
+          items: [
+            ['Modo Arrastar', 'Ao tocar, já segura o clique esquerdo e arrasta sem abrir opções'],
+            ['Botão Travar', 'Mantém o botão segurado mesmo ao levantar o dedo'],
+            ['Botão Soltar', 'Toque em Soltar para largar o objeto no lugar exato'],
+            ['Modo Esq normal', 'Arrastar rápido também segura e move normalmente']
+          ]
+        },
+        {
+          title: '3. Zoom, rolagem e Cursor preciso',
+          desc: 'Navegue pela tela e acerte botões pequenos com facilidade:',
+          items: [
+            ['Pinça (2 dedos)', 'Aproxima ou afasta o zoom'],
+            ['Arrastar 2 dedos', 'Rola painéis, timeline ou move a área (Pan)'],
+            ['Botões − e +', 'Dão zoom rápido com um toque'],
+            ['Modo Cursor', 'Arraste como touchpad para mirar e toque em Clique']
+          ]
+        },
+        {
+          title: '4. Atalhos e teclas extras',
+          desc: 'Toque em Mais na barra inferior para mostrar teclas de teclado:',
+          items: [
+            ['Toque com 3 dedos', 'Desfazer (Ctrl+Z)'],
+            ['Shift / Ctrl / Alt', 'Ative antes de clicar ou arrastar'],
+            ['Espaço', 'Segura a mão (mover canvas)'],
+            ['Del / Esc / 2×', 'Apagar, cancelar ou dar duplo clique']
+          ]
+        }
+      ]
     },
     en: {
       mousePill: 'Mouse',
       left: 'Left',
+      hold: 'Hold/Drag',
+      lockHold: 'Lock',
+      releaseHold: 'Release',
       right: 'Right',
       pan: 'Pan',
       cursor: 'Cursor',
@@ -74,24 +117,64 @@
       del: 'Del',
       esc: 'Esc',
       more: 'More',
-      help: 'Gestures',
+      help: 'Tutorial',
       hide: 'Hide',
-      helpTitle: 'Touch mouse controls',
-      gestures: [
-        ['1-finger tap', 'Left click (or active button)'],
-        ['Double tap', 'Double click'],
-        ['2-finger tap', 'Show options (right click)'],
-        ['Long press (1 finger)', 'Show options (right click)'],
-        ['2-finger drag', 'Scroll / Pan canvas'],
-        ['2-finger pinch', 'Zoom in / out'],
-        ['3-finger tap', 'Undo (Ctrl+Z)'],
-        ['Cursor mode', 'Drag to aim, then tap Click / Options']
-      ],
-      close: 'Close'
+      tutorialBtn: 'Tutorial',
+      tutKicker: 'Quick guide',
+      tutTitle: 'Mobile Editor Tutorial',
+      prev: 'Back',
+      next: 'Next',
+      done: 'Got it',
+      close: 'Close',
+      steps: [
+        {
+          title: '1. Clicks & options menu',
+          desc: 'Use your fingers like a real mouse right on the editor:',
+          items: [
+            ['1-finger tap', 'Left click (select / use tool)'],
+            ['Double tap', 'Double click (open / edit item)'],
+            ['2-finger tap', 'Show options (right click)'],
+            ['Long press (1 finger)', 'Also opens the options menu']
+          ]
+        },
+        {
+          title: '2. Hold & drag (Hold / Lock)',
+          desc: 'Great for moving layers, clips, selections, and keyframes smoothly:',
+          items: [
+            ['Hold/Drag mode', 'Immediately holds left button while dragging (never triggers right-click)'],
+            ['Lock button', 'Keeps the mouse button held even after lifting your finger'],
+            ['Release button', 'Tap Release to drop the item at the exact spot'],
+            ['Left mode', 'Moving while touching also drags normally']
+          ]
+        },
+        {
+          title: '3. Zoom, pan & Precision Cursor',
+          desc: 'Navigate the canvas and hit small desktop buttons easily:',
+          items: [
+            ['2-finger pinch', 'Zoom in and out'],
+            ['2-finger drag', 'Scroll panels, timeline, or pan canvas'],
+            ['− / + buttons', 'Quick one-tap zoom'],
+            ['Cursor mode', 'Drag like a trackpad to aim, then tap Click']
+          ]
+        },
+        {
+          title: '4. Shortcuts & extra keys',
+          desc: 'Tap More on the bottom bar to reveal keyboard modifiers:',
+          items: [
+            ['3-finger tap', 'Undo (Ctrl+Z)'],
+            ['Shift / Ctrl / Alt', 'Toggle before clicking or dragging'],
+            ['Space', 'Hold hand tool to pan canvas'],
+            ['Del / Esc / 2×', 'Delete, cancel, or double click']
+          ]
+        }
+      ]
     },
     ru: {
       mousePill: 'Мышь',
       left: 'ЛКМ',
+      hold: 'Тянуть',
+      lockHold: 'Зажать',
+      releaseHold: 'Отпустить',
       right: 'ПКМ',
       pan: 'Пан',
       cursor: 'Курсор',
@@ -103,24 +186,64 @@
       del: 'Del',
       esc: 'Esc',
       more: 'Ещё',
-      help: 'Жесты',
+      help: 'Обучение',
       hide: 'Скрыть',
-      helpTitle: 'Сенсорное управление мышью',
-      gestures: [
-        ['1 касание', 'Левый клик (или активная кнопка)'],
-        ['Двойное касание', 'Двойной клик'],
-        ['Касание 2 пальцами', 'Показать опции (правый клик)'],
-        ['Удержание 1 пальцем', 'Показать опции (правый клик)'],
-        ['Перетаскивание 2 пальцами', 'Прокрутка / сдвиг (Pan)'],
-        ['Щипок 2 пальцами', 'Масштаб (Zoom)'],
-        ['Касание 3 пальцами', 'Отменить (Ctrl+Z)'],
-        ['Режим курсора', 'Ведите для наведения, жмите Клик / Опции']
-      ],
-      close: 'Закрыть'
+      tutorialBtn: 'Обучение',
+      tutKicker: 'Краткий гид',
+      tutTitle: 'Как работать с редактором на телефоне',
+      prev: 'Назад',
+      next: 'Далее',
+      done: 'Понятно',
+      close: 'Закрыть',
+      steps: [
+        {
+          title: '1. Клики и меню опций',
+          desc: 'Используйте пальцы как настоящую мышь:',
+          items: [
+            ['1 касание', 'Левый клик (выбор / инструмент)'],
+            ['Двойное касание', 'Двойной клик (открыть / изменить)'],
+            ['Касание 2 пальцами', 'Показать опции (правый клик)'],
+            ['Удержание 1 пальцем', 'Также открывает меню опций']
+          ]
+        },
+        {
+          title: '2. Зажать и тянуть (Тянуть / Зажать)',
+          desc: 'Удобно для переноса слоёв, клипов, выделений и ключей:',
+          items: [
+            ['Режим Тянуть', 'Сразу удерживает левую кнопку при движении (без меню ПКМ)'],
+            ['Кнопка Зажать', 'Удерживает кнопку мыши даже если поднять палец'],
+            ['Кнопка Отпустить', 'Нажмите, чтобы отпустить объект в нужном месте'],
+            ['Обычный ЛКМ', 'Быстрое движение также перетаскивает']
+          ]
+        },
+        {
+          title: '3. Масштаб, прокрутка и Курсор',
+          desc: 'Легко попадайте по мелким кнопкам и двигайте холст:',
+          items: [
+            ['Щипок 2 пальцами', 'Приблизить / отдалить'],
+            ['Движение 2 пальцами', 'Прокрутка панелей, таймлайна и сдвиг'],
+            ['Кнопки − и +', 'Быстрый масштаб одним нажатием'],
+            ['Режим Курсор', 'Ведите как тачпадом и нажмите Клик']
+          ]
+        },
+        {
+          title: '4. Горячие клавиши',
+          desc: 'Нажмите «Ещё» на нижней панели, чтобы открыть клавиши:',
+          items: [
+            ['Касание 3 пальцами', 'Отменить (Ctrl+Z)'],
+            ['Shift / Ctrl / Alt', 'Включайте перед кликом или перетаскиванием'],
+            ['Пробел', 'Инструмент «Рука» для сдвига холста'],
+            ['Del / Esc / 2×', 'Удалить, отмена, двойной клик']
+          ]
+        }
+      ]
     },
     es: {
       mousePill: 'Mouse',
       left: 'Izq',
+      hold: 'Arrastrar',
+      lockHold: 'Fijar',
+      releaseHold: 'Soltar',
       right: 'Der',
       pan: 'Pan',
       cursor: 'Cursor',
@@ -132,20 +255,57 @@
       del: 'Del',
       esc: 'Esc',
       more: 'Más',
-      help: 'Gestos',
+      help: 'Tutorial',
       hide: 'Ocultar',
-      helpTitle: 'Controles de mouse táctiles',
-      gestures: [
-        ['1 toque', 'Clic izquierdo (o botón activo)'],
-        ['Doble toque', 'Doble clic'],
-        ['Toque con 2 dedos', 'Mostrar opciones (clic derecho)'],
-        ['Mantener 1 dedo', 'Mostrar opciones (clic derecho)'],
-        ['Arrastrar 2 dedos', 'Desplazar / mover (Pan)'],
-        ['Pellizco (2 dedos)', 'Acercar / alejar (Zoom)'],
-        ['Toque con 3 dedos', 'Deshacer (Ctrl+Z)'],
-        ['Modo Cursor', 'Arrastra para apuntar y usa Clic / Opciones']
-      ],
-      close: 'Cerrar'
+      tutorialBtn: 'Tutorial',
+      tutKicker: 'Guía rápida',
+      tutTitle: 'Tutorial del Editor en el Móvil',
+      prev: 'Anterior',
+      next: 'Siguiente',
+      done: 'Entendido',
+      close: 'Cerrar',
+      steps: [
+        {
+          title: '1. Clics y menú de opciones',
+          desc: 'Usa tus dedos como un mouse real sobre el editor:',
+          items: [
+            ['1 toque', 'Clic izquierdo (seleccionar / usar herramienta)'],
+            ['Doble toque', 'Doble clic (abrir / editar)'],
+            ['Toque con 2 dedos', 'Mostrar opciones (clic derecho)'],
+            ['Mantener 1 dedo', 'También abre el menú de opciones']
+          ]
+        },
+        {
+          title: '2. Mantener y arrastrar (Arrastrar / Fijar)',
+          desc: 'Ideal para mover capas, clips, selecciones y nodos:',
+          items: [
+            ['Modo Arrastrar', 'Mantiene pulsado el clic izquierdo al mover sin abrir opciones'],
+            ['Botón Fijar', 'Mantiene el botón pulsado incluso al levantar el dedo'],
+            ['Botón Soltar', 'Toca Soltar para dejar el objeto en su sitio'],
+            ['Modo Izq normal', 'Arrastrar rápido también mueve normalmente']
+          ]
+        },
+        {
+          title: '3. Zoom, desplazamiento y Cursor',
+          desc: 'Navega por el lienzo y pulsa botones pequeños con precisión:',
+          items: [
+            ['Pellizco (2 dedos)', 'Acercar / alejar zoom'],
+            ['Arrastrar 2 dedos', 'Desplazar paneles, línea de tiempo o lienzo'],
+            ['Botones − y +', 'Zoom rápido con un toque'],
+            ['Modo Cursor', 'Arrastra como touchpad y pulsa Clic']
+          ]
+        },
+        {
+          title: '4. Atajos y teclas extra',
+          desc: 'Pulsa Más en la barra inferior para ver teclas:',
+          items: [
+            ['Toque con 3 dedos', 'Deshacer (Ctrl+Z)'],
+            ['Shift / Ctrl / Alt', 'Actívalas antes de hacer clic o arrastrar'],
+            ['Espacio', 'Herramienta mano para mover el lienzo'],
+            ['Del / Esc / 2×', 'Borrar, cancelar o doble clic']
+          ]
+        }
+      ]
     }
   };
 
@@ -182,13 +342,15 @@
       (navigator.maxTouchPoints || 0) > 0;
 
     // State
-    let mode = 'left'; // 'left' | 'right' | 'pan' | 'cursor'
+    let mode = 'left'; // 'left' | 'hold' | 'right' | 'pan' | 'cursor'
     let mods = { shift: false, ctrl: false, alt: false, space: false };
     let cursorX = Math.round(window.innerWidth * 0.5);
     let cursorY = Math.round(window.innerHeight * 0.45);
     let expanded = false;
     let collapsed = false;
     let helpOpen = false;
+    let holdLocked = false;
+    let tutStep = 0;
     let activeButtons = 0;
 
     // Touch tracking
@@ -584,6 +746,122 @@
       .ts-mb-help-list li:last-child { border-bottom: none; padding-bottom: 0; }
       .ts-mb-help-k { color: ${accent}; font-weight: 600; white-space: nowrap; }
       .ts-mb-help-v { color: #d4d4d8; text-align: right; }
+      .ts-mb-top-tut {
+        position: fixed;
+        top: max(8px, env(safe-area-inset-top));
+        right: max(8px, env(safe-area-inset-right));
+        z-index: 45;
+        display: inline-flex;
+        align-items: center;
+        gap: 6px;
+        padding: 6px 12px;
+        border-radius: 999px;
+        border: 1px solid rgba(255, 255, 255, 0.16);
+        background: rgba(9, 9, 11, 0.72);
+        color: #f4f4f5;
+        font: 600 12px/1 system-ui, -apple-system, BlinkMacSystemFont, "Segoe UI", sans-serif;
+        backdrop-filter: blur(8px);
+        -webkit-backdrop-filter: blur(8px);
+        cursor: pointer;
+        opacity: 0.86;
+        transition: opacity 150ms ease, border-color 150ms ease, background 150ms ease;
+      }
+      .ts-mb-top-tut:hover,
+      .ts-mb-top-tut:focus-visible {
+        opacity: 1;
+        border-color: ${accent};
+        background: rgba(9, 9, 11, 0.92);
+        outline: none;
+      }
+      .ts-mb-btn.is-lock-active {
+        background: rgba(245, 158, 11, 0.25);
+        border-color: #f59e0b;
+        color: #fef3c7;
+      }
+      .ts-mb-tut-modal {
+        position: fixed;
+        inset: 0;
+        z-index: 10050;
+        display: flex;
+        align-items: center;
+        justify-content: center;
+        padding: 16px;
+        background: rgba(5, 5, 8, 0.8);
+        backdrop-filter: blur(8px);
+        font-family: system-ui, -apple-system, BlinkMacSystemFont, "Segoe UI", sans-serif;
+      }
+      .ts-mb-tut-modal[hidden] { display: none !important; }
+      .ts-mb-tut-card {
+        width: min(440px, 100%);
+        max-height: min(86dvh, 520px);
+        overflow-y: auto;
+        padding: 20px;
+        border-radius: 18px;
+        background: #141419;
+        border: 1px solid rgba(255, 255, 255, 0.16);
+        box-shadow: 0 24px 64px rgba(0, 0, 0, 0.68);
+        color: #e4e4e7;
+        display: flex;
+        flex-direction: column;
+        gap: 12px;
+      }
+      .ts-mb-tut-head {
+        display: flex;
+        align-items: flex-start;
+        justify-content: space-between;
+        gap: 10px;
+      }
+      .ts-mb-tut-kicker {
+        margin: 0 0 2px;
+        font-size: 11px;
+        font-weight: 700;
+        letter-spacing: 0.08em;
+        text-transform: uppercase;
+        color: ${accent};
+      }
+      .ts-mb-tut-head h2 {
+        margin: 0;
+        font-size: 17px;
+        line-height: 1.25;
+        color: #fff;
+      }
+      .ts-mb-tut-desc {
+        margin: 0;
+        font-size: 13px;
+        line-height: 1.45;
+        color: #b4b4bc;
+      }
+      .ts-mb-tut-step-title {
+        margin: 0;
+        font-size: 14px;
+        font-weight: 700;
+        color: #fff;
+      }
+      .ts-mb-tut-dots {
+        display: flex;
+        gap: 6px;
+        justify-content: center;
+      }
+      .ts-mb-tut-dot {
+        width: 8px;
+        height: 8px;
+        border-radius: 999px;
+        background: rgba(255, 255, 255, 0.18);
+      }
+      .ts-mb-tut-dot.is-active {
+        width: 22px;
+        background: ${accent};
+      }
+      .ts-mb-tut-nav {
+        display: flex;
+        gap: 8px;
+        margin-top: 2px;
+      }
+      .ts-mb-tut-nav .ts-mb-btn {
+        flex: 1;
+        min-height: 38px;
+        font-size: 12.5px;
+      }
     `;
     document.head.appendChild(style);
 
@@ -625,18 +903,84 @@
     pill.className = 'ts-mb-pill';
     pill.innerHTML = `<svg viewBox="0 0 24 24" width="14" height="14" fill="none" stroke="currentColor" stroke-width="2"><rect x="6" y="3" width="12" height="18" rx="6"/><path d="M12 7v4"/></svg><span>${T.mousePill}</span>`;
 
-    const helpCard = document.createElement('div');
-    helpCard.className = 'ts-mb-help';
-    helpCard.hidden = true;
-    helpCard.innerHTML = `
-      <div class="ts-mb-help-head">
-        <strong>${T.helpTitle}</strong>
-        <button type="button" class="ts-mb-btn" id="ts-mb-help-close">${T.close}</button>
+    // Top-right Tutorial pill (always accessible inside PhotoCraft & EffectCraft)
+    const topTutBtn = document.createElement('button');
+    topTutBtn.type = 'button';
+    topTutBtn.className = 'ts-mb-top-tut';
+    topTutBtn.id = 'ts-craft-tutorial-btn';
+    topTutBtn.innerHTML = `<svg viewBox="0 0 24 24" width="14" height="14" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><circle cx="12" cy="12" r="9"/><path d="M9.5 9a2.5 2.5 0 1 1 3.7 2.2c-.8.4-1.2.9-1.2 1.8"/><circle cx="12" cy="16.8" r="0.7" fill="currentColor" stroke="none"/></svg><span>${T.tutorialBtn}</span>`;
+    document.body.appendChild(topTutBtn);
+
+    // Interactive step-by-step Tutorial modal
+    const tutModal = document.createElement('div');
+    tutModal.className = 'ts-mb-tut-modal';
+    tutModal.setAttribute('role', 'dialog');
+    tutModal.setAttribute('aria-modal', 'true');
+    tutModal.hidden = true;
+    tutModal.innerHTML = `
+      <div class="ts-mb-tut-card">
+        <div class="ts-mb-tut-head">
+          <div>
+            <p class="ts-mb-tut-kicker">${T.tutKicker}</p>
+            <h2>${T.tutTitle}</h2>
+          </div>
+          <button type="button" class="ts-mb-btn" id="ts-mb-tut-close">${T.close}</button>
+        </div>
+        <h3 class="ts-mb-tut-step-title" id="ts-mb-tut-step-title"></h3>
+        <p class="ts-mb-tut-desc" id="ts-mb-tut-desc"></p>
+        <ul class="ts-mb-help-list" id="ts-mb-tut-list"></ul>
+        <div class="ts-mb-tut-dots" id="ts-mb-tut-dots"></div>
+        <div class="ts-mb-tut-nav">
+          <button type="button" class="ts-mb-btn" id="ts-mb-tut-prev">${T.prev}</button>
+          <button type="button" class="ts-mb-btn is-accent" id="ts-mb-tut-next">${T.next}</button>
+        </div>
       </div>
-      <ul class="ts-mb-help-list">
-        ${T.gestures.map(([k, v]) => `<li><span class="ts-mb-help-k">${k}</span><span class="ts-mb-help-v">${v}</span></li>`).join('')}
-      </ul>
     `;
+
+    function renderTutStep() {
+      const steps = T.steps || [];
+      const cur = steps[tutStep] || steps[0];
+      if (!cur) return;
+      tutModal.querySelector('#ts-mb-tut-step-title').textContent = cur.title;
+      tutModal.querySelector('#ts-mb-tut-desc').textContent = cur.desc;
+      tutModal.querySelector('#ts-mb-tut-list').innerHTML = cur.items
+        .map(([k, v]) => `<li><span class="ts-mb-help-k">${k}</span><span class="ts-mb-help-v">${v}</span></li>`)
+        .join('');
+      tutModal.querySelector('#ts-mb-tut-dots').innerHTML = steps
+        .map((_, idx) => `<span class="ts-mb-tut-dot${idx === tutStep ? ' is-active' : ''}"></span>`)
+        .join('');
+      const prevBtn = tutModal.querySelector('#ts-mb-tut-prev');
+      const nextBtn = tutModal.querySelector('#ts-mb-tut-next');
+      if (prevBtn) prevBtn.disabled = tutStep === 0;
+      if (nextBtn) nextBtn.textContent = tutStep >= steps.length - 1 ? T.done : T.next;
+    }
+
+    function openTutorial() {
+      helpOpen = true;
+      tutStep = 0;
+      renderTutStep();
+      tutModal.hidden = false;
+    }
+
+    function closeTutorial() {
+      helpOpen = false;
+      tutModal.hidden = true;
+    }
+
+    function toggleHoldLock(forceState) {
+      const next = typeof forceState === 'boolean' ? forceState : !holdLocked;
+      if (next === holdLocked) return;
+      holdLocked = next;
+      if (holdLocked) {
+        activeButtons = 1;
+        dispatchPointerOrMouse('down', cursorX, cursorY, 0, 1, 1);
+        showRipple(cursorX, cursorY, 'left');
+      } else {
+        activeButtons = 0;
+        dispatchPointerOrMouse('up', cursorX, cursorY, 0, 0, 1);
+      }
+      syncUI();
+    }
 
     function makeBtn(label, { active = false, accentBtn = false, onClick, title = '' } = {}) {
       const b = document.createElement('button');
@@ -662,26 +1006,35 @@
       accentBtn: true,
       onClick: () => dispatchClick(cursorX, cursorY, 0, 1)
     });
+    const lockHoldBtn = makeBtn(T.lockHold, {
+      onClick: () => toggleHoldLock()
+    });
 
     function syncUI() {
       Object.entries(modeButtons).forEach(([k, b]) => b.classList.toggle('is-active', mode === k));
       cursorClickBtn.hidden = mode !== 'cursor';
+      lockHoldBtn.textContent = holdLocked ? T.releaseHold : T.lockHold;
+      lockHoldBtn.classList.toggle('is-lock-active', holdLocked);
+      lockHoldBtn.hidden = mode !== 'hold' && !holdLocked;
       modBar.hidden = !expanded;
       dock.hidden = collapsed || !isBarVisible;
       pill.hidden = !collapsed && isBarVisible;
-      if (collapsed) helpCard.hidden = true;
+      if (collapsed && helpOpen) closeTutorial();
       updateCursorEl();
     }
 
     let isBarVisible = isTouchCapable;
 
     // Main bar controls
-    modeButtons.left = makeBtn(T.left, { onClick: () => { mode = 'left'; syncUI(); } });
-    modeButtons.right = makeBtn(T.right, { onClick: () => { mode = 'right'; syncUI(); } });
-    modeButtons.pan = makeBtn(T.pan, { onClick: () => { mode = 'pan'; syncUI(); } });
-    modeButtons.cursor = makeBtn(T.cursor, { onClick: () => { mode = 'cursor'; syncUI(); } });
+    modeButtons.left = makeBtn(T.left, { onClick: () => { if (holdLocked) toggleHoldLock(false); mode = 'left'; syncUI(); } });
+    modeButtons.hold = makeBtn(T.hold, { onClick: () => { mode = 'hold'; syncUI(); } });
+    modeButtons.right = makeBtn(T.right, { onClick: () => { if (holdLocked) toggleHoldLock(false); mode = 'right'; syncUI(); } });
+    modeButtons.pan = makeBtn(T.pan, { onClick: () => { if (holdLocked) toggleHoldLock(false); mode = 'pan'; syncUI(); } });
+    modeButtons.cursor = makeBtn(T.cursor, { onClick: () => { if (holdLocked) toggleHoldLock(false); mode = 'cursor'; syncUI(); } });
 
     mainBar.appendChild(modeButtons.left);
+    mainBar.appendChild(modeButtons.hold);
+    mainBar.appendChild(lockHoldBtn);
     mainBar.appendChild(modeButtons.right);
     mainBar.appendChild(modeButtons.pan);
     mainBar.appendChild(modeButtons.cursor);
@@ -710,18 +1063,15 @@
       }
     });
     mainBar.appendChild(moreBtn);
-    mainBar.appendChild(makeBtn('?', {
+    mainBar.appendChild(makeBtn(T.help, {
       title: T.help,
-      onClick: () => {
-        helpOpen = !helpOpen;
-        helpCard.hidden = !helpOpen;
-      }
+      onClick: () => (helpOpen ? closeTutorial() : openTutorial())
     }));
     mainBar.appendChild(makeBtn('—', {
       title: T.hide,
       onClick: () => {
         collapsed = true;
-        helpOpen = false;
+        closeTutorial();
         syncUI();
       }
     }));
@@ -752,7 +1102,7 @@
     dock.appendChild(mainBar);
     document.body.appendChild(dock);
     document.body.appendChild(pill);
-    document.body.appendChild(helpCard);
+    document.body.appendChild(tutModal);
 
     pill.addEventListener('click', (e) => {
       e.stopPropagation();
@@ -761,13 +1111,29 @@
       syncUI();
     });
 
-    const helpClose = helpCard.querySelector('#ts-mb-help-close');
-    if (helpClose) {
-      helpClose.addEventListener('click', () => {
-        helpOpen = false;
-        helpCard.hidden = true;
-      });
-    }
+    topTutBtn.addEventListener('click', (e) => {
+      e.stopPropagation();
+      openTutorial();
+    });
+    tutModal.addEventListener('click', (e) => {
+      if (e.target === tutModal) closeTutorial();
+    });
+    tutModal.querySelector('#ts-mb-tut-close')?.addEventListener('click', closeTutorial);
+    tutModal.querySelector('#ts-mb-tut-prev')?.addEventListener('click', () => {
+      if (tutStep > 0) {
+        tutStep--;
+        renderTutStep();
+      }
+    });
+    tutModal.querySelector('#ts-mb-tut-next')?.addEventListener('click', () => {
+      const steps = T.steps || [];
+      if (tutStep < steps.length - 1) {
+        tutStep++;
+        renderTutStep();
+      } else {
+        closeTutorial();
+      }
+    });
 
     syncUI();
 
@@ -798,19 +1164,35 @@
         longPressFired = false;
         downDispatched = false;
 
-        if (mode !== 'cursor') {
+        if (holdLocked) {
+          cursorX = t.clientX;
+          cursorY = t.clientY;
+          dispatchMove(t.clientX, t.clientY, 1);
+          clearLongPress();
+        } else if (mode === 'hold') {
+          // Immediately press and hold left button so dragging starts cleanly with zero right-click timer.
           cursorX = t.clientX;
           cursorY = t.clientY;
           dispatchMove(t.clientX, t.clientY, 0);
-        }
-
-        clearLongPress();
-        longPressTimer = setTimeout(() => {
-          if (primaryId === t.identifier && !gestureWasMulti && movedMax < TAP_MOVE_LIMIT && !downDispatched) {
-            longPressFired = true;
-            dispatchClick(startX, startY, 2, 1);
+          downDispatched = true;
+          activeButtons = 1;
+          dispatchPointerOrMouse('down', startX, startY, 0, 1, 1);
+          clearLongPress();
+        } else {
+          if (mode !== 'cursor') {
+            cursorX = t.clientX;
+            cursorY = t.clientY;
+            dispatchMove(t.clientX, t.clientY, 0);
           }
-        }, LONG_PRESS_MS);
+
+          clearLongPress();
+          longPressTimer = setTimeout(() => {
+            if (primaryId === t.identifier && !gestureWasMulti && movedMax < TAP_MOVE_LIMIT && !downDispatched) {
+              longPressFired = true;
+              dispatchClick(startX, startY, 2, 1);
+            }
+          }, LONG_PRESS_MS);
+        }
       } else {
         // Transition to multi-touch gesture (2 fingers = options / pan / pinch; 3 fingers = undo)
         clearLongPress();
@@ -855,9 +1237,14 @@
           return;
         }
 
-        if (mode === 'cursor') {
+        if (holdLocked) {
+          // While hold-lock is active, keep left mouse button held as finger moves across the canvas.
+          dispatchMove(t.clientX, t.clientY, 1);
+        } else if (mode === 'cursor') {
           // Trackpad-style virtual mouse movement (no button held)
           dispatchMove(cursorX + dx * 1.25, cursorY + dy * 1.25, 0);
+        } else if (mode === 'hold') {
+          dispatchMove(t.clientX, t.clientY, 1);
         } else if (movedMax >= 4) {
           const btn = buttonNumberForMode();
           const mask = buttonsBitmask(btn);
@@ -926,8 +1313,15 @@
       }
 
       if (primaryId !== null && !longPressFired) {
+        if (holdLocked) {
+          // Keep mouse button pressed even after lifting finger until user taps Release!
+          primaryId = null;
+          longPressFired = false;
+          downDispatched = false;
+          return;
+        }
         if (downDispatched) {
-          const btn = buttonNumberForMode();
+          const btn = mode === 'hold' ? 0 : buttonNumberForMode();
           activeButtons = 0;
           dispatchPointerOrMouse('up', lastX, lastY, btn, 0, 1);
           downDispatched = false;

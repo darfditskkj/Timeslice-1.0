@@ -130,6 +130,9 @@
     '2 dedos = opções': ['2 fingers = options', '2 пальца = опции', '2 dedos = opciones'],
     'segurar = botão direito': ['hold = right click', 'удержание = ПКМ', 'mantener = clic derecho'],
     'pinça = zoom': ['pinch = zoom', 'щипок = масштаб', 'pellizco = zoom'],
+    'Arrastar / Travar': ['Hold / Lock drag', 'Тянуть / Зажать', 'Arrastrar / Fijar'],
+    'e botão': ['and', 'и кнопка', 'y botón'],
+    'Tutorial': ['Tutorial', 'Обучение', 'Tutorial'],
 
     // --- Home ---
     'Estúdio unificado · Vídeo, imagem, upscale IA e áudio': [
