@@ -84,6 +84,9 @@ function friendlyYtDlpError(rawMsg) {
   if (/instagram sent an empty media response|login required|requires login/i.test(msg)) {
     return 'O Instagram exigiu login/cookies na API remota do Render (ou o post é privado/indisponível). Configure YTDLP_COOKIES_BASE64 no Render ou tente outro link público.';
   }
+  if (/http error 429|too many requests|rate[- ]limit/i.test(msg)) {
+    return 'A plataforma limitou temporariamente as requisições do IP compartilhado do Render (HTTP 429). Aguarde alguns minutos, configure cookies (YTDLP_COOKIES_BASE64) no Render ou conecte sua própria API abaixo.';
+  }
   if (/no video could be found in this tweet/i.test(msg)) {
     return 'Nenhum vídeo foi encontrado neste post do X / Twitter.';
   }

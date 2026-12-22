@@ -2509,3 +2509,239 @@ td {
     animation-duration: 0.01ms !important;
   }
 }
+
+/* Language Switcher (Country Flags) */
+.topbar-actions {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  flex-shrink: 0;
+}
+
+.ts-lang-switcher {
+  position: relative;
+  flex-shrink: 0;
+}
+
+.ts-lang-btn {
+  display: inline-flex;
+  align-items: center;
+  gap: 7px;
+  min-height: 36px;
+  padding: 6px 10px;
+  border-radius: var(--radius-sm);
+  background: var(--surface-elevated);
+  border: 1px solid var(--border-strong);
+  color: var(--text);
+  font-size: 0.8rem;
+  font-weight: 600;
+  letter-spacing: 0.02em;
+  cursor: pointer;
+  white-space: nowrap;
+  transition: border-color 180ms var(--ease), background 180ms var(--ease);
+}
+
+.ts-lang-btn:hover,
+.ts-lang-btn[aria-expanded="true"] {
+  border-color: var(--blue);
+  background: var(--surface-hover);
+}
+
+.ts-lang-flag {
+  display: inline-flex;
+  width: 20px;
+  height: 14px;
+  border-radius: 3px;
+  overflow: hidden;
+  border: 1px solid rgba(255, 255, 255, 0.16);
+  flex-shrink: 0;
+}
+
+.ts-lang-flag svg {
+  width: 100%;
+  height: 100%;
+  display: block;
+}
+
+.ts-lang-caret {
+  font-size: 0.65rem;
+  color: var(--text-muted);
+  line-height: 1;
+}
+
+.ts-lang-menu {
+  position: absolute;
+  top: calc(100% + 8px);
+  right: 0;
+  min-width: 168px;
+  padding: 6px;
+  border-radius: var(--radius-md);
+  background: rgba(20, 20, 24, 0.98);
+  border: 1px solid var(--border-strong);
+  box-shadow: 0 18px 48px rgba(0, 0, 0, 0.55);
+  z-index: 100;
+  display: flex;
+  flex-direction: column;
+  gap: 2px;
+}
+
+.ts-lang-menu[hidden] {
+  display: none !important;
+}
+
+.ts-lang-option {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  width: 100%;
+  padding: 8px 10px;
+  border: 1px solid transparent;
+  border-radius: var(--radius-sm);
+  background: transparent;
+  color: var(--text-muted);
+  font-size: 0.85rem;
+  font-weight: 500;
+  text-align: left;
+  cursor: pointer;
+  transition: background 140ms var(--ease), color 140ms var(--ease), border-color 140ms var(--ease);
+}
+
+.ts-lang-option:hover {
+  background: var(--surface-hover);
+  color: var(--text);
+}
+
+.ts-lang-option.active {
+  background: var(--blue-soft);
+  border-color: rgba(10, 132, 255, 0.38);
+  color: var(--text);
+  font-weight: 600;
+}
+
+.ts-lang-name {
+  flex: 1;
+}
+
+.ts-lang-tag {
+  font-family: var(--font-mono);
+  font-size: 0.72rem;
+  color: var(--text-subtle);
+}
+
+@media (max-width: 680px) {
+  .topbar-inner {
+    position: relative;
+  }
+
+  .topbar-actions {
+    position: absolute;
+    top: 6px;
+    right: 14px;
+  }
+
+  .ts-lang-btn {
+    min-height: 32px;
+    padding: 4px 8px;
+    gap: 5px;
+    font-size: 0.74rem;
+  }
+
+  .ts-lang-flag {
+    width: 18px;
+    height: 12px;
+  }
+}
+
+/* Downloader Temporary Access Lock Gate */
+.dl-lock-wrap {
+  max-width: 460px;
+  margin: 24px auto 48px;
+}
+
+.dl-lock-card {
+  background: var(--surface);
+  border: 1px solid var(--border-strong);
+  border-radius: var(--radius-lg);
+  padding: 28px 26px;
+  display: flex;
+  flex-direction: column;
+  gap: 16px;
+  box-shadow: 0 20px 56px rgba(0, 0, 0, 0.4);
+}
+
+.dl-lock-head {
+  display: flex;
+  align-items: center;
+  gap: 14px;
+}
+
+.dl-lock-icon {
+  width: 48px;
+  height: 48px;
+  flex: 0 0 48px;
+  border-radius: 14px;
+  display: grid;
+  place-items: center;
+  background: var(--rose-soft);
+  border: 1px solid rgba(255, 92, 138, 0.36);
+  color: var(--rose);
+}
+
+.dl-lock-icon svg {
+  width: 24px;
+  height: 24px;
+}
+
+.dl-lock-kicker {
+  margin: 0 0 2px;
+  font-size: 0.75rem;
+  font-weight: 600;
+  letter-spacing: 0.06em;
+  text-transform: uppercase;
+  color: var(--rose);
+}
+
+.dl-lock-head h2 {
+  margin: 0;
+  font-size: 1.2rem;
+  font-weight: 700;
+  letter-spacing: -0.02em;
+  color: var(--text);
+}
+
+.dl-lock-desc {
+  margin: 0;
+  font-size: 0.9rem;
+  line-height: 1.5;
+  color: var(--text-muted);
+}
+
+.dl-lock-form {
+  display: flex;
+  flex-direction: column;
+  gap: 12px;
+}
+
+.dl-lock-pass-row {
+  display: flex;
+  align-items: stretch;
+  gap: 8px;
+}
+
+.dl-lock-pass-row input {
+  flex: 1;
+  min-width: 0;
+}
+
+.dl-lock-submit {
+  width: 100%;
+  justify-content: center;
+  margin-top: 4px;
+}
+
+.dl-relock-row {
+  display: flex;
+  justify-content: flex-end;
+  margin-bottom: 12px;
+}
+
