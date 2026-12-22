@@ -16,23 +16,10 @@ import {
   markJobDownloaded
 } from './converter-service.js';
 
-import {
-  initDownloaderStorage,
-  getDownloaderCapabilities,
-  probeMediaUrl,
-  getCachedThumbnail,
-  createDownloadJob,
-  getDownloadJob,
-  serializeDownloadJob,
-  cancelDownloadJob,
-  markDownloadDownloaded
-} from './downloader-service.js';
-
 const __filename = fileURLToPath(import.meta.url);
 const __dirname = path.dirname(__filename);
 
 initTempStorage();
-initDownloaderStorage();
 
 const app = express();
 const PORT = 3000;
@@ -398,98 +385,7 @@ app.delete('/api/convert/jobs/:id', (req, res) => {
   res.json({ removed });
 });
 
-// --- Downloader API (YouTube, Instagram, Twitter/X via yt-dlp) ---
-
-app.use('/api/download', (req, res, next) => {
-  res.setHeader('Access-Control-Allow-Origin', '*');
-  res.setHeader('Access-Control-Allow-Methods', 'GET,POST,DELETE,OPTIONS');
-  res.setHeader('Access-Control-Allow-Headers', 'Content-Type');
-  res.setHeader('Access-Control-Expose-Headers', 'Content-Disposition, Content-Length');
-  res.setHeader('Cross-Origin-Resource-Policy', 'cross-origin');
-  if (req.method === 'OPTIONS') {
-    return res.status(204).end();
-  }
-  return next();
-});
-
-app.get('/api/download/capabilities', async (_req, res) => {
-  try {
-    const caps = await getDownloaderCapabilities();
-    res.json(caps);
-  } catch {
-    res.status(500).json({ error: 'Não foi possível verificar os recursos do downloader.' });
-  }
-});
-
-app.post('/api/download/probe', express.json({ limit: '8kb' }), async (req, res) => {
-  try {
-    const rawUrl = req.body && typeof req.body.url === 'string' ? req.body.url : '';
-    const info = await probeMediaUrl(rawUrl, req.ip || req.socket?.remoteAddress || 'unknown');
-    res.json(info);
-  } catch (err) {
-    res.status(err.status || 400).json({ error: err.message || 'Não foi possível consultar este link.' });
-  }
-});
-
-app.get('/api/download/thumb/:token', (req, res) => {
-  const entry = getCachedThumbnail(req.params.token);
-  if (!entry) {
-    return res.status(404).end();
-  }
-  res.setHeader('Content-Type', entry.contentType);
-  res.setHeader('Content-Length', String(entry.buffer.length));
-  res.setHeader('Cross-Origin-Resource-Policy', 'cross-origin');
-  res.setHeader('Cache-Control', 'private, max-age=300');
-  res.end(entry.buffer);
-});
-
-app.post('/api/download/jobs', express.json({ limit: '8kb' }), async (req, res) => {
-  try {
-    const job = await createDownloadJob(req.body || {}, req.ip || req.socket?.remoteAddress || 'unknown');
-    res.status(201).json(job);
-  } catch (err) {
-    res.status(err.status || 400).json({ error: err.message || 'Não foi possível iniciar o download.' });
-  }
-});
-
-app.get('/api/download/jobs/:id', (req, res) => {
-  const job = getDownloadJob(req.params.id);
-  if (!job) {
-    return res.status(404).json({ error: 'Download não encontrado ou expirado.' });
-  }
-  res.json(serializeDownloadJob(job));
-});
-
-app.get('/api/download/jobs/:id/file', (req, res) => {
-  const job = getDownloadJob(req.params.id);
-  if (!job || job.status !== 'completed' || !job.outputPath) {
-    return res.status(404).json({ error: 'Arquivo não disponível ou expirado.' });
-  }
-
-  let stat;
-  try {
-    stat = fs.statSync(job.outputPath);
-  } catch {
-    return res.status(404).json({ error: 'Arquivo temporário já foi removido.' });
-  }
-
-  res.setHeader('Content-Type', job.outputMime);
-  res.setHeader('Content-Length', String(stat.size));
-  res.setHeader('Content-Disposition', `attachment; filename="${job.downloadName}"`);
-  res.setHeader('Cache-Control', 'no-store');
-
-  const stream = fs.createReadStream(job.outputPath);
-  stream.on('end', () => markDownloadDownloaded(job));
-  stream.on('error', () => {
-    if (!res.headersSent) res.status(500).end('Erro ao ler arquivo baixado.');
-  });
-  stream.pipe(res);
-});
-
-app.delete('/api/download/jobs/:id', (req, res) => {
-  const removed = cancelDownloadJob(req.params.id);
-  res.json({ removed });
-});
+// Video downloads use only the remote API configured in the Downloader tab.
 
 app.use((req, res) => {
   if (req.path.startsWith('/api/')) {

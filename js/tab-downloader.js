@@ -501,11 +501,8 @@ window.initDownloaderTab = function initDownloaderTab() {
     return match || variants[variants.length - 1];
   }
 
-  function staticBackendMessage(platformId) {
-    if (platformId === 'twitter') {
-      return 'Sem servidor Node.js ativo aqui. Buscando vídeo do X / Twitter direto no navegador…';
-    }
-    return 'YouTube e Instagram bloqueiam downloads diretos no navegador por CORS e verificação anti-robô. Conecte uma API remota (seu server.js online ou uma instância Cobalt) no campo "API remota" acima para baixar sem usar npm start no computador.';
+  function staticBackendMessage() {
+    return 'Conecte uma API remota (servidor TimeSlice online ou instância Cobalt) no campo "API remota" acima para analisar e baixar vídeos do YouTube, Instagram e Twitter / X.';
   }
 
   function focusRemotePanelForSetup() {
@@ -1049,11 +1046,8 @@ window.initDownloaderTab = function initDownloaderTab() {
           qualities: ['2160', '1440', '1080', '720', '480', '360']
         };
       } else if (state.backendMode === 'static') {
-        if (detected.id !== 'twitter') {
-          focusRemotePanelForSetup();
-          throw new Error(staticBackendMessage(detected.id));
-        }
-        data = await probeTwitterStatic(raw);
+        focusRemotePanelForSetup();
+        throw new Error(staticBackendMessage());
       } else {
         const res = await fetch(apiEndpoint('/api/download/probe'), {
           method: 'POST',
@@ -1062,15 +1056,8 @@ window.initDownloaderTab = function initDownloaderTab() {
         });
         const parsed = await S.readJsonSafe(res);
         if (res.status === 404 || res.status === 405 || (res.ok && !parsed.data)) {
-          if (state.backendMode === 'local') {
-            state.backendMode = 'static';
-            applyRemoteStatusUI({ connected: false, label: 'Não configurada' });
-          }
-          if (detected.id !== 'twitter') {
-            focusRemotePanelForSetup();
-            throw new Error(staticBackendMessage(detected.id));
-          }
-          data = await probeTwitterStatic(raw);
+          focusRemotePanelForSetup();
+          throw new Error(staticBackendMessage());
         } else if (!res.ok || !parsed.data) {
           throw new Error(S.friendlyHttpError(res, parsed, 'Não foi possível analisar este link.'));
         } else {
@@ -1377,12 +1364,8 @@ window.initDownloaderTab = function initDownloaderTab() {
       }
 
       if (state.backendMode === 'static') {
-        if (detected.id !== 'twitter') {
-          focusRemotePanelForSetup();
-          throw new Error(staticBackendMessage(detected.id));
-        }
-        await downloadTwitterStatic(raw);
-        return;
+        focusRemotePanelForSetup();
+        throw new Error(staticBackendMessage());
       }
 
       const res = await fetch(apiEndpoint('/api/download/jobs'), {
@@ -1400,16 +1383,8 @@ window.initDownloaderTab = function initDownloaderTab() {
       });
       const parsed = await S.readJsonSafe(res);
       if (res.status === 404 || res.status === 405 || (res.ok && !parsed.data)) {
-        if (state.backendMode === 'local') {
-          state.backendMode = 'static';
-          applyRemoteStatusUI({ connected: false, label: 'Não configurada' });
-        }
-        if (detected.id !== 'twitter') {
-          focusRemotePanelForSetup();
-          throw new Error(staticBackendMessage(detected.id));
-        }
-        await downloadTwitterStatic(raw);
-        return;
+        focusRemotePanelForSetup();
+        throw new Error(staticBackendMessage());
       }
       if (!res.ok || !parsed.data || !parsed.data.jobId) {
         throw new Error(S.friendlyHttpError(res, parsed, 'Não foi possível iniciar o download.'));
@@ -1517,9 +1492,9 @@ window.initDownloaderTab = function initDownloaderTab() {
     applyRemoteStatusUI({
       connected: false,
       label: 'Não configurada',
-      note: 'Modo estático ativo: Twitter / X baixa direto no navegador. Para YouTube e Instagram, conecte uma API remota acima.'
+      note: 'Conecte uma API remota acima para baixar vídeos do YouTube, Instagram e Twitter / X.'
     });
-    S.setAlert(el.alertBox, 'info', 'API remota removida. Links do Twitter / X continuam funcionando direto no navegador.');
+    S.setAlert(el.alertBox, 'info', 'API remota removida. Conecte uma URL de API remota para voltar a baixar vídeos.');
   }
 
   function applyStaticModeNotice() {
@@ -1527,7 +1502,7 @@ window.initDownloaderTab = function initDownloaderTab() {
     applyRemoteStatusUI({
       connected: false,
       label: 'Não configurada',
-      note: 'Modo estático ativo: Twitter / X baixa direto no navegador sem servidor. Para YouTube e Instagram no GitHub Pages/mobile/iOS, conecte uma API remota online acima.'
+      note: 'Todos os downloads de vídeo e áudio usam somente a API remota configurada acima.'
     });
   }
 
@@ -1571,28 +1546,13 @@ window.initDownloaderTab = function initDownloaderTab() {
       applyRemoteStatusUI({
         connected: false,
         label: 'Indisponível',
-        note: 'A API remota salva não respondeu. Twitter / X continua funcionando direto no navegador; verifique a URL acima para YouTube e Instagram.'
+        note: 'A API remota salva não respondeu. Verifique a URL acima para analisar e baixar vídeos.'
       });
     }
   }
 
   async function loadCapabilities() {
-    try {
-      const res = await fetch('/api/download/capabilities', { cache: 'no-store' });
-      const parsed = await S.readJsonSafe(res);
-      if (!res.ok || !parsed.data) {
-        await trySavedOrQueryRemoteApi();
-        return;
-      }
-      state.backendMode = 'local';
-      if (el.serverBanner) el.serverBanner.classList.add('hidden');
-      if (el.remotePanel) el.remotePanel.classList.add('hidden');
-      if (parsed.data.cookiesConfigured) {
-        el.engineNote.textContent = 'Autenticação de servidor configurada para ampliar a compatibilidade com links restritos.';
-      }
-    } catch {
-      await trySavedOrQueryRemoteApi();
-    }
+    await trySavedOrQueryRemoteApi();
   }
 
   // Event wiring
