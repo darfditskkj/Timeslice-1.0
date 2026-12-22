@@ -4,6 +4,7 @@ window.initDownloaderTab = function initDownloaderTab() {
 
   const REMOTE_API_STORAGE_KEY = 'timeslice.downloader.remoteApi.v1';
   const CLIENT_ID_STORAGE_KEY = 'timeslice.downloader.clientId.v1';
+  const DEFAULT_REMOTE_API_URL = 'https://timeslice-api.onrender.com';
 
   function getOrCreateClientId() {
     try {
@@ -126,7 +127,7 @@ window.initDownloaderTab = function initDownloaderTab() {
     jobId: null,
     pollTimer: null,
     queueTimer: null,
-    backendMode: 'default-remote', // 'default-remote' | 'remote-timeslice' | 'remote-cobalt'
+    backendMode: 'default-remote', // 'default-remote' | 'default-direct' | 'remote-timeslice' | 'remote-cobalt'
     remoteApi: {
       url: '',
       type: 'auto',
@@ -225,6 +226,7 @@ window.initDownloaderTab = function initDownloaderTab() {
   }
 
   function getApiBase() {
+    if (state.backendMode === 'default-direct') return DEFAULT_REMOTE_API_URL;
     return state.backendMode === 'remote-timeslice' ? state.remoteApi.url : '';
   }
 
@@ -232,7 +234,15 @@ window.initDownloaderTab = function initDownloaderTab() {
     if (state.backendMode === 'default-remote') {
       return path.replace(/^\/api\/download(?=\/|$)/, '/api/remote-download');
     }
-    return `${state.backendMode === 'remote-timeslice' ? state.remoteApi.url : ''}${path}`;
+    return `${getApiBase()}${path}`;
+  }
+
+  function isMissingProxyResponse(res, parsed) {
+    if (!res) return false;
+    if (res.status === 404 || res.status === 405) return true;
+    const ct = (res.headers && res.headers.get('content-type')) || '';
+    if (res.ok && !parsed?.data && !ct.includes('application/json')) return true;
+    return false;
   }
 
   function buildApiHeaders(extra = {}) {
@@ -244,13 +254,18 @@ window.initDownloaderTab = function initDownloaderTab() {
   }
 
   function updateQueueSpecs(info = {}) {
-    if (state.backendMode !== 'default-remote') {
+    if (state.backendMode === 'remote-timeslice' || state.backendMode === 'remote-cobalt') {
       if (el.specApi) el.specApi.textContent = state.backendMode === 'remote-cobalt' ? 'Própria (Cobalt)' : 'Própria (sem fila)';
       if (el.specQueue) el.specQueue.textContent = 'Sem fila';
       return;
     }
     if (el.specApi) el.specApi.textContent = 'Padrão (Render)';
     if (el.specQueue) {
+      if (state.backendMode === 'default-direct') {
+        const queued = Number.isFinite(Number(info.queuedDownloads)) ? Number(info.queuedDownloads) : 0;
+        el.specQueue.textContent = queued > 0 ? `Direta · ${queued} na fila` : 'Direta (até 5/vez)';
+        return;
+      }
       const active = Number.isFinite(Number(info.queueActive)) ? Number(info.queueActive) : 0;
       const max = Number.isFinite(Number(info.queueMax)) ? Number(info.queueMax) : 5;
       const waiting = Number.isFinite(Number(info.queueWaiting)) ? Number(info.queueWaiting) : 0;
@@ -259,7 +274,7 @@ window.initDownloaderTab = function initDownloaderTab() {
   }
 
   function hasServerBackend() {
-    return state.backendMode === 'default-remote' || state.backendMode === 'remote-timeslice';
+    return state.backendMode === 'default-remote' || state.backendMode === 'default-direct' || state.backendMode === 'remote-timeslice';
   }
 
   function isCobaltMode() {
@@ -1110,12 +1125,23 @@ window.initDownloaderTab = function initDownloaderTab() {
           qualities: ['2160', '1440', '1080', '720', '480', '360']
         };
       } else {
-        const res = await fetch(apiEndpoint('/api/download/probe'), {
+        let res = await fetch(apiEndpoint('/api/download/probe'), {
           method: 'POST',
           headers: buildApiHeaders({ 'Content-Type': 'application/json' }),
           body: JSON.stringify({ url: raw })
         });
-        const parsed = await S.readJsonSafe(res);
+        let parsed = await S.readJsonSafe(res);
+        // If running on static hosting (no Node.js proxy), switch directly to the default Render API
+        if (state.backendMode === 'default-remote' && isMissingProxyResponse(res, parsed)) {
+          state.backendMode = 'default-direct';
+          updateQueueSpecs({});
+          res = await fetch(apiEndpoint('/api/download/probe'), {
+            method: 'POST',
+            headers: { 'Content-Type': 'application/json' },
+            body: JSON.stringify({ url: raw })
+          });
+          parsed = await S.readJsonSafe(res);
+        }
         if (!res.ok || !parsed.data) {
           throw new Error(extractApiError(parsed, res, 'Não foi possível analisar este link.'));
         }
@@ -1175,15 +1201,16 @@ window.initDownloaderTab = function initDownloaderTab() {
           if (job.downloadUrl && /^\/api\/(?:remote-)?download\/jobs\/(?:q-)?[a-zA-Z0-9-]{8,64}\/file$/.test(job.downloadUrl)) {
             revokeLastObjectUrl();
             const fullUrl = job.downloadUrl.startsWith('/api/remote-download/') ? job.downloadUrl : apiEndpoint(job.downloadUrl);
+            const isDirectCrossOrigin = state.backendMode === 'remote-timeslice' || state.backendMode === 'default-direct';
             setDownloadLink(fullUrl, job.downloadName || 'video', {
-              external: state.backendMode === 'remote-timeslice' && isIOSDevice
+              external: isDirectCrossOrigin && isIOSDevice
             });
           }
           setProgress(100, 'Download concluído', S.formatBytes(job.outputSize), true);
           S.setAlert(
             el.alertBox,
             'success',
-            isIOSDevice && state.backendMode === 'remote-timeslice'
+            isIOSDevice && (state.backendMode === 'remote-timeslice' || state.backendMode === 'default-direct')
               ? `Arquivo pronto (${S.formatBytes(job.outputSize)})! Toque em "Abrir vídeo para salvar" e use o menu de compartilhamento do Safari.`
               : `Arquivo pronto! Clique em "Baixar arquivo" para salvar ${job.downloadName || ''}.`
           );
@@ -1428,7 +1455,7 @@ window.initDownloaderTab = function initDownloaderTab() {
         return;
       }
 
-      const res = await fetch(apiEndpoint('/api/download/jobs'), {
+      let res = await fetch(apiEndpoint('/api/download/jobs'), {
         method: 'POST',
         headers: buildApiHeaders({ 'Content-Type': 'application/json' }),
         body: JSON.stringify({
@@ -1441,7 +1468,25 @@ window.initDownloaderTab = function initDownloaderTab() {
           audioBitrate: el.audioBitrate.value
         })
       });
-      const parsed = await S.readJsonSafe(res);
+      let parsed = await S.readJsonSafe(res);
+      if (state.backendMode === 'default-remote' && isMissingProxyResponse(res, parsed)) {
+        state.backendMode = 'default-direct';
+        updateQueueSpecs({});
+        res = await fetch(apiEndpoint('/api/download/jobs'), {
+          method: 'POST',
+          headers: { 'Content-Type': 'application/json' },
+          body: JSON.stringify({
+            url: raw,
+            title: state.probed ? state.probed.title : '',
+            mode: state.mode,
+            quality: state.quality,
+            container: el.containerSelect.value,
+            audioFormat: state.audioFormat,
+            audioBitrate: el.audioBitrate.value
+          })
+        });
+        parsed = await S.readJsonSafe(res);
+      }
       const jobData = unwrapApiData(parsed.data);
       const resolvedId = jobData && (jobData.jobId || jobData.id);
       if (!res.ok || !resolvedId) {
@@ -1595,16 +1640,23 @@ window.initDownloaderTab = function initDownloaderTab() {
         headers: buildApiHeaders()
       });
       const parsed = await S.readJsonSafe(res);
-      if (res.ok && parsed.data) {
+      if (res.ok && parsed.data && typeof parsed.data === 'object' && Array.isArray(parsed.data.platforms)) {
         updateQueueSpecs(parsed.data);
         if (parsed.data.waking) {
           el.engineNote.textContent = 'A API padrão no Render está acordando (pode levar ~30s na primeira requisição). Se preferir sem fila e dedicada, conecte sua própria API abaixo.';
         } else if (parsed.data.cookiesConfigured) {
           el.engineNote.textContent = 'API padrão online com cookies configurados e fila de até 5 pessoas por vez.';
         }
+        return;
+      }
+      if (isMissingProxyResponse(res, parsed)) {
+        // Static host without Node.js proxy: talk directly to the default Render API
+        state.backendMode = 'default-direct';
+        updateQueueSpecs({});
+        el.engineNote.textContent = 'Conectado diretamente à API padrão no Render. Quer baixar sem fila? Conecte sua própria API abaixo.';
       }
     } catch {
-      // Keep default-remote active
+      // Keep default-remote on transient network errors when served behind a Node proxy
     }
   }
 
