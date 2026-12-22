@@ -72,13 +72,54 @@ function unwrapData(payload) {
   return payload;
 }
 
+function friendlyYtDlpError(rawMsg) {
+  const msg = String(rawMsg || '').trim();
+  if (!msg) return '';
+  if (/height<=\s*best|Invalid filter specification/i.test(msg)) {
+    return 'A API remota rejeitou o filtro de qualidade "Máxima". Selecione uma resolução (ex: 1080p ou 720p) e tente novamente.';
+  }
+  if (/sign in to confirm you['’]?re not a bot/i.test(msg)) {
+    return 'O YouTube bloqueou o servidor da API remota no Render pedindo verificação/cookies. Configure YTDLP_COOKIES_BASE64 nas variáveis do Render ou conecte sua própria API abaixo.';
+  }
+  if (/instagram sent an empty media response|login required|requires login/i.test(msg)) {
+    return 'O Instagram exigiu login/cookies na API remota do Render (ou o post é privado/indisponível). Configure YTDLP_COOKIES_BASE64 no Render ou tente outro link público.';
+  }
+  if (/no video could be found in this tweet/i.test(msg)) {
+    return 'Nenhum vídeo foi encontrado neste post do X / Twitter.';
+  }
+  if (/video unavailable|this video is unavailable|removed by the uploader/i.test(msg)) {
+    return 'Este vídeo está indisponível ou foi removido.';
+  }
+  if (/private video|this video is private/i.test(msg)) {
+    return 'Este vídeo é privado e não pode ser baixado.';
+  }
+  if (/age-restricted|confirm your age/i.test(msg)) {
+    return 'Este vídeo tem restrição de idade e exige cookies configurados na API remota.';
+  }
+  return msg;
+}
+
+function normalizeOutboundJobPayload(payload) {
+  const src = payload && typeof payload === 'object' ? payload : {};
+  const copy = { ...src };
+  if (copy.mode !== 'audio') {
+    const q = String(copy.quality || '').trim().toLowerCase();
+    if (!q || q === 'best' || q === 'max' || !/^\d{3,4}$/.test(q)) {
+      copy.quality = '2160';
+    } else {
+      copy.quality = q;
+    }
+  }
+  return copy;
+}
+
 function extractErrorMessage(payload, fallback) {
   if (!payload || typeof payload !== 'object') return fallback;
-  if (typeof payload.error === 'string' && payload.error.trim()) return payload.error.trim();
+  if (typeof payload.error === 'string' && payload.error.trim()) return friendlyYtDlpError(payload.error);
   if (payload.error && typeof payload.error === 'object' && typeof payload.error.message === 'string' && payload.error.message.trim()) {
-    return payload.error.message.trim();
+    return friendlyYtDlpError(payload.error.message);
   }
-  if (typeof payload.message === 'string' && payload.message.trim()) return payload.message.trim();
+  if (typeof payload.message === 'string' && payload.message.trim()) return friendlyYtDlpError(payload.message);
   return fallback;
 }
 
@@ -152,7 +193,9 @@ function normalizeJobPayload(raw, overrideJobId = null) {
     outputSize: Number.isFinite(Number(data.outputSize)) ? Number(data.outputSize) : 0,
     downloadName: data.downloadName || null,
     downloadUrl,
-    error: data.error ? (typeof data.error === 'string' ? data.error : data.error.message || 'Falha no download.') : null
+    error: data.error
+      ? friendlyYtDlpError(typeof data.error === 'string' ? data.error : data.error.message || 'Falha no download.')
+      : null
   };
 }
 
@@ -329,7 +372,7 @@ async function processWaitingQueue() {
     try {
       const { parsed } = await fetchRemoteJson('/api/download/jobs', {
         method: 'POST',
-        body: pendingWrapper.payload,
+        body: normalizeOutboundJobPayload(pendingWrapper.payload),
         timeoutMs: QUEUE_CONFIG.REQUEST_TIMEOUT_MS
       });
       const normalized = normalizeJobPayload(parsed);
@@ -504,7 +547,7 @@ export async function handleRemoteCreateJob(req, res) {
   try {
     const { parsed } = await fetchRemoteJson('/api/download/jobs', {
       method: 'POST',
-      body: payload,
+      body: normalizeOutboundJobPayload(payload),
       timeoutMs: QUEUE_CONFIG.REQUEST_TIMEOUT_MS
     });
     const normalized = normalizeJobPayload(parsed);

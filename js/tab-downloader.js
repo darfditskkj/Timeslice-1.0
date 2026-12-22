@@ -29,14 +29,41 @@ window.initDownloaderTab = function initDownloaderTab() {
     return data;
   }
 
+  function friendlyRemoteError(rawMsg) {
+    const msg = String(rawMsg || '').trim();
+    if (!msg) return '';
+    if (/height<=\s*best|Invalid filter specification/i.test(msg)) {
+      return 'A API remota rejeitou o filtro de qualidade "Máxima". Selecione uma resolução (ex: 1080p ou 720p) e tente novamente.';
+    }
+    if (/sign in to confirm you['’]?re not a bot/i.test(msg)) {
+      return 'O YouTube bloqueou o servidor da API remota no Render pedindo verificação/cookies. Configure YTDLP_COOKIES_BASE64 nas variáveis do Render ou conecte sua própria API abaixo.';
+    }
+    if (/instagram sent an empty media response|login required|requires login/i.test(msg)) {
+      return 'O Instagram exigiu login/cookies na API remota do Render (ou o post é privado/indisponível). Configure YTDLP_COOKIES_BASE64 no Render ou tente outro link público.';
+    }
+    if (/no video could be found in this tweet/i.test(msg)) {
+      return 'Nenhum vídeo foi encontrado neste post do X / Twitter.';
+    }
+    if (/video unavailable|this video is unavailable|removed by the uploader/i.test(msg)) {
+      return 'Este vídeo está indisponível ou foi removido.';
+    }
+    if (/private video|this video is private/i.test(msg)) {
+      return 'Este vídeo é privado e não pode ser baixado.';
+    }
+    if (/age-restricted|confirm your age/i.test(msg)) {
+      return 'Este vídeo tem restrição de idade e exige cookies configurados na API remota.';
+    }
+    return msg;
+  }
+
   function extractApiError(parsed, res, fallback) {
     const d = parsed && parsed.data;
     if (d && typeof d === 'object') {
-      if (typeof d.error === 'string' && d.error.trim()) return d.error.trim();
+      if (typeof d.error === 'string' && d.error.trim()) return friendlyRemoteError(d.error);
       if (d.error && typeof d.error === 'object' && typeof d.error.message === 'string' && d.error.message.trim()) {
-        return d.error.message.trim();
+        return friendlyRemoteError(d.error.message);
       }
-      if (typeof d.message === 'string' && d.message.trim()) return d.message.trim();
+      if (typeof d.message === 'string' && d.message.trim()) return friendlyRemoteError(d.message);
     }
     return S.friendlyHttpError(res, parsed, fallback);
   }
@@ -1218,7 +1245,7 @@ window.initDownloaderTab = function initDownloaderTab() {
         }
         if (jobStatus === 'error' || jobStatus === 'failed') {
           const errMsg = typeof job.error === 'string' ? job.error : (job.error && job.error.message);
-          throw new Error(errMsg || 'Falha ao baixar o vídeo.');
+          throw new Error(friendlyRemoteError(errMsg) || 'Falha ao baixar o vídeo.');
         }
 
         const metaParts = [];
@@ -1455,18 +1482,20 @@ window.initDownloaderTab = function initDownloaderTab() {
         return;
       }
 
+      const jobPayload = {
+        url: raw,
+        title: state.probed ? state.probed.title : '',
+        mode: state.mode,
+        // Live Render API crashes yt-dlp with "SyntaxError: Invalid filter specification 'height<=best'"
+        quality: (state.quality === 'best' || !/^\d{3,4}$/.test(String(state.quality || ''))) ? '2160' : String(state.quality),
+        container: el.containerSelect.value,
+        audioFormat: state.audioFormat,
+        audioBitrate: el.audioBitrate.value
+      };
       let res = await fetch(apiEndpoint('/api/download/jobs'), {
         method: 'POST',
         headers: buildApiHeaders({ 'Content-Type': 'application/json' }),
-        body: JSON.stringify({
-          url: raw,
-          title: state.probed ? state.probed.title : '',
-          mode: state.mode,
-          quality: state.quality,
-          container: el.containerSelect.value,
-          audioFormat: state.audioFormat,
-          audioBitrate: el.audioBitrate.value
-        })
+        body: JSON.stringify(jobPayload)
       });
       let parsed = await S.readJsonSafe(res);
       if (state.backendMode === 'default-remote' && isMissingProxyResponse(res, parsed)) {
@@ -1475,15 +1504,7 @@ window.initDownloaderTab = function initDownloaderTab() {
         res = await fetch(apiEndpoint('/api/download/jobs'), {
           method: 'POST',
           headers: { 'Content-Type': 'application/json' },
-          body: JSON.stringify({
-            url: raw,
-            title: state.probed ? state.probed.title : '',
-            mode: state.mode,
-            quality: state.quality,
-            container: el.containerSelect.value,
-            audioFormat: state.audioFormat,
-            audioBitrate: el.audioBitrate.value
-          })
+          body: JSON.stringify(jobPayload)
         });
         parsed = await S.readJsonSafe(res);
       }
