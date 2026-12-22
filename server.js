@@ -105,6 +105,16 @@ app.use('/js', express.static(path.join(__dirname, 'js'), {
   dotfiles: 'deny',
   setHeaders: (res) => setNoStore(res)
 }));
+app.get('/manifest.webmanifest', (_req, res) => {
+  res.type('application/manifest+json');
+  setNoStore(res);
+  res.sendFile(path.join(__dirname, 'manifest.webmanifest'));
+});
+app.use('/icons', express.static(path.join(__dirname, 'icons'), {
+  index: false,
+  dotfiles: 'deny',
+  maxAge: '7d'
+}));
 
 // Serve EffectCraft Web v0.27.0 (motion graphics / VFX editor) under /effectcraft/
 const EFFECTCRAFT_DIR = path.join(__dirname, 'effectcraft');

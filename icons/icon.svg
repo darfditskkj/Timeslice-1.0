@@ -1,0 +1,16 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 128 128" role="img" aria-label="TimeSlice Studio">
+  <defs>
+    <radialGradient id="ts-bg" cx="50%" cy="38%" r="72%">
+      <stop offset="0%" stop-color="#191f36"/>
+      <stop offset="100%" stop-color="#09090b"/>
+    </radialGradient>
+  </defs>
+  <rect width="128" height="128" rx="28" fill="url(#ts-bg)"/>
+  <g transform="translate(18, 27)">
+    <rect x="0" y="0" width="57" height="10" rx="3.2" fill="#0a84ff" fill-opacity="0.34"/>
+    <rect x="8.3" y="15.6" width="57" height="10" rx="3.2" fill="#2496ff" fill-opacity="0.54"/>
+    <rect x="16.6" y="31.2" width="57" height="10" rx="3.2" fill="#40aaff" fill-opacity="0.72"/>
+    <rect x="24.9" y="46.8" width="57" height="10" rx="3.2" fill="#6366f1" fill-opacity="0.88"/>
+    <rect x="33.2" y="62.4" width="58.8" height="10" rx="3.2" fill="#f472b6" fill-opacity="0.96"/>
+  </g>
+</svg>

@@ -10,6 +10,8 @@
   <meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
   <meta name="description" content="PhotoCraft: editor de imagens profissional em página dedicada no navegador">
   <title>PhotoCraft — TimeSlice Studio</title>
+  <link rel="apple-touch-icon" sizes="180x180" href="../icons/apple-touch-icon.png">
+  <script src="../js/mobile-mouse-bridge.js?v=1"></script>
   <style>
     *, *::before, *::after { box-sizing: border-box; }
     html, body {
@@ -369,6 +371,13 @@
       if (!booted) {
         bootPhotoCraft();
       }
+    }
+
+    if (window.TimeSliceMobileMouse) {
+      window.TimeSliceMobileMouse.mount({
+        canvasId: "photocraft_canvas",
+        accent: "#f472b6"
+      });
     }
 
     updateOrientationGate();

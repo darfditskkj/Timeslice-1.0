@@ -13,6 +13,7 @@
   <link rel="icon" href="favicon.svg" type="image/svg+xml">
   <link rel="manifest" href="manifest.webmanifest">
   <link rel="apple-touch-icon" href="icon-256.png">
+  <script src="../js/mobile-mouse-bridge.js?v=1"></script>
   <style>
     *, *::before, *::after { box-sizing: border-box; }
     html, body {
@@ -425,6 +426,13 @@
       if (!booted) {
         bootEffectCraft();
       }
+    }
+
+    if (window.TimeSliceMobileMouse) {
+      window.TimeSliceMobileMouse.mount({
+        canvasId: "effectcraft_canvas",
+        accent: "#818cf8"
+      });
     }
 
     updateOrientationGate();

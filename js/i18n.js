@@ -59,6 +59,78 @@
     'Idioma': ['Language', 'Язык', 'Idioma'],
     'Selecionar idioma': ['Select language', 'Выбрать язык', 'Seleccionar idioma'],
 
+    // --- PWA / Add to Home Screen ---
+    'Instalar': ['Install', 'Установить', 'Instalar'],
+    'Recomendação: adicionar à Tela de Início': [
+      'Tip: add to Home Screen',
+      'Совет: добавьте на экран «Домой»',
+      'Consejo: añadir a la pantalla de inicio'
+    ],
+    'Recomendado: adicione à Tela de Início (iOS e Android)': [
+      'Recommended: add to Home Screen (iOS & Android)',
+      'Рекомендуем: добавьте на экран «Домой» (iOS и Android)',
+      'Recomendado: añadir a la pantalla de inicio (iOS y Android)'
+    ],
+    'Toque no ícone': ['Tap the', 'Нажмите значок', 'Toca el icono'],
+    'do navegador e escolha': ['icon in your browser and choose', 'в браузере и выберите', 'del navegador y elige'],
+    'para abrir em tela cheia, como aplicativo, com mais estabilidade.': [
+      'to open fullscreen like an app with better stability.',
+      'чтобы открывать на весь экран как приложение и стабильнее.',
+      'para abrir en pantalla completa como app con más estabilidad.'
+    ],
+    'Compartilhar': ['Share', 'Поделиться', 'Compartir'],
+    'Como adicionar': ['How to add', 'Как добавить', 'Cómo añadir'],
+    'Fechar aviso': ['Dismiss notice', 'Закрыть уведомление', 'Cerrar aviso'],
+    'App na Tela de Início': ['Home Screen App', 'На экран «Домой»', 'App en pantalla de inicio'],
+    'Adicionar TimeSlice ao celular': [
+      'Add TimeSlice to your phone',
+      'Добавить TimeSlice на телефон',
+      'Añadir TimeSlice al móvil'
+    ],
+    'Recomendamos colocar o TimeSlice na Tela de Início para abrir em tela cheia, sem barra do navegador e com mais memória para os editores.': [
+      'We recommend adding TimeSlice to your Home Screen to open fullscreen without browser bars and with more memory for the editors.',
+      'Рекомендуем добавить TimeSlice на экран «Домой» для запуска на весь экран без панели браузера и с большим объёмом памяти.',
+      'Recomendamos añadir TimeSlice a la pantalla de inicio para abrirlo en pantalla completa, sin barras y con más memoria.'
+    ],
+    'Sistema operacional': ['Operating system', 'Операционная система', 'Sistema operativo'],
+    'iOS / iPhone': ['iOS / iPhone', 'iOS / iPhone', 'iOS / iPhone'],
+    'Android / Chrome': ['Android / Chrome', 'Android / Chrome', 'Android / Chrome'],
+    'Abra este site no': ['Open this site in', 'Откройте этот сайт в', 'Abre este sitio en'],
+    'Toque no botão': ['Tap the', 'Нажмите кнопку', 'Toca el botón'],
+    'na barra do navegador.': ['in your browser toolbar.', 'на панели браузера.', 'en la barra del navegador.'],
+    'Role a lista e toque em': ['Scroll down and tap', 'Прокрутите список и нажмите', 'Desliza la lista y toca'],
+    'Confirme em': ['Confirm by tapping', 'Подтвердите, нажав', 'Confirma tocando'],
+    '— o ícone aparecerá como um app.': ['— the icon will appear like an app.', '— иконка появится как приложение.', '— el icono aparecerá como una app.'],
+    'ou navegador do Android.': ['or your Android browser.', 'или браузере Android.', 'o tu navegador de Android.'],
+    'Toque no menu': ['Tap the menu', 'Нажмите меню', 'Toca el menú'],
+    'ou no botão': ['or the', 'или кнопку', 'o el botón'],
+    'do navegador.': ['button in your browser.', 'в браузере.', 'del navegador.'],
+    'Escolha': ['Choose', 'Выберите', 'Elige'],
+    'Adicionar à tela inicial': ['Add to Home screen', 'На главный экран', 'Añadir a pantalla de inicio'],
+    'ou': ['or', 'или', 'o'],
+    'Instalar app': ['Install app', 'Установить приложение', 'Instalar app'],
+    'Confirme para abrir o TimeSlice em tela cheia como aplicativo.': [
+      'Confirm to open TimeSlice fullscreen like an app.',
+      'Подтвердите, чтобы открывать TimeSlice как приложение.',
+      'Confirma para abrir TimeSlice en pantalla completa como app.'
+    ],
+    'Instalar agora': ['Install now', 'Установить сейчас', 'Instalar ahora'],
+    'Entendi': ['Got it', 'Понятно', 'Entendido'],
+    'Sem internet — modo offline ativo.': [
+      'No internet — offline mode active.',
+      'Нет сети — активен офлайн-режим.',
+      'Sin internet — modo sin conexión activo.'
+    ],
+    'Inclui barra de mouse para toque:': [
+      'Includes touch mouse bar:',
+      'Есть сенсорная панель мыши:',
+      'Incluye barra de mouse táctil:'
+    ],
+    '1 toque = clique': ['1 tap = click', '1 касание = клик', '1 toque = clic'],
+    '2 dedos = opções': ['2 fingers = options', '2 пальца = опции', '2 dedos = opciones'],
+    'segurar = botão direito': ['hold = right click', 'удержание = ПКМ', 'mantener = clic derecho'],
+    'pinça = zoom': ['pinch = zoom', 'щипок = масштаб', 'pellizco = zoom'],
+
     // --- Home ---
     'Estúdio unificado · Vídeo, imagem, upscale IA e áudio': [
       'Unified studio · Video, image, AI upscale & audio',
@@ -219,8 +291,15 @@
     'Canais': ['Channels', 'Каналы', 'Canales'],
     'Amostragem': ['Sample rate', 'Частота', 'Muestreo'],
     'Formato': ['Format', 'Формат', 'Formato'],
-    'Motor': ['Engine', 'Движок', 'Motor'],
     'Perfil': ['Preset', 'Профиль', 'Perfil'],
+    'Alta qualidade': ['High quality', 'Высокое качество', 'Alta calidad'],
+    'Qualidade (CRF)': ['Quality (CRF)', 'Качество (CRF)', 'Calidad (CRF)'],
+    'Codec MKV': ['MKV codec', 'Кодек MKV', 'Códec MKV'],
+    '07. Motion & VFX': ['07. Motion & VFX', '07. Моушн и VFX', '07. Motion y VFX'],
+    'Máx. 3840×2160 (4K)': ['Max 3840×2160 (4K)', 'Макс. 3840×2160 (4K)', 'Máx. 3840×2160 (4K)'],
+    'Anime / 2D': ['Anime / 2D', 'Аниме / 2D', 'Anime / 2D'],
+    'Upscale': ['Upscale', 'Апскейл', 'Upscale'],
+    '0 ativa(s)': ['0 active', '0 активных', '0 activa(s)'],
     'Saída prevista': ['Expected output', 'Ожидаемый выход', 'Salida prevista'],
     'Equilibrado': ['Balanced', 'Сбалансированный', 'Equilibrado'],
     'Rápido': ['Fast', 'Быстро', 'Rápido'],
@@ -1105,6 +1184,8 @@
   const LANG_INDEX = { en: 0, ru: 1, es: 2 };
   const origText = new WeakMap();
   const origAttrs = new WeakMap();
+  const lastAppliedText = new WeakMap();
+  const lastAppliedAttrs = new WeakMap();
   const origHead = {
     title: null,
     metaDesc: null,
@@ -1187,7 +1268,12 @@
     }
     const next = translateString(base, currentLang);
     if (next !== cur) {
+      lastAppliedText.set(node, next);
       node.nodeValue = next;
+    } else if (currentLang === 'pt') {
+      lastAppliedText.delete(node);
+    } else {
+      lastAppliedText.set(node, next);
     }
   }
 
@@ -1198,6 +1284,7 @@
     if (el.closest && el.closest('#ts-lang-switcher, .ts-lang-ignore')) return;
 
     let stored = origAttrs.get(el);
+    let applied = lastAppliedAttrs.get(el);
     for (const attr of TRANSLATED_ATTRS) {
       if (!el.hasAttribute(attr)) continue;
       const cur = el.getAttribute(attr) || '';
@@ -1211,7 +1298,20 @@
       }
       const next = translateString(stored[attr], currentLang);
       if (next !== cur) {
+        if (!applied) {
+          applied = {};
+          lastAppliedAttrs.set(el, applied);
+        }
+        applied[attr] = next;
         el.setAttribute(attr, next);
+      } else if (currentLang === 'pt') {
+        if (applied) delete applied[attr];
+      } else {
+        if (!applied) {
+          applied = {};
+          lastAppliedAttrs.set(el, applied);
+        }
+        applied[attr] = next;
       }
     }
   }
@@ -1269,13 +1369,86 @@
     }
   }
 
+  function processMutations(mutations) {
+    for (const m of mutations) {
+      if (m.type === 'characterData') {
+        const node = m.target;
+        if (!shouldSkipNode(node)) {
+          const cur = node.nodeValue || '';
+          if (lastAppliedText.get(node) === cur) continue;
+          // Dynamic JS updated a text node; store the new Portuguese string as its source.
+          origText.set(node, cur);
+          if (currentLang === 'pt') {
+            lastAppliedText.delete(node);
+          } else {
+            const translated = translateString(cur, currentLang);
+            lastAppliedText.set(node, translated);
+            if (translated !== cur) node.nodeValue = translated;
+          }
+        }
+      } else if (m.type === 'attributes') {
+        const el = m.target;
+        const attr = m.attributeName;
+        if (!el || el.nodeType !== Node.ELEMENT_NODE || !TRANSLATED_ATTRS.includes(attr)) continue;
+        if (el.closest && el.closest('#ts-lang-switcher, .ts-lang-ignore')) continue;
+        const cur = el.getAttribute(attr) || '';
+        const applied = lastAppliedAttrs.get(el);
+        if (applied && applied[attr] === cur) continue;
+        let stored = origAttrs.get(el);
+        if (!stored) {
+          stored = {};
+          origAttrs.set(el, stored);
+        }
+        stored[attr] = cur;
+        if (currentLang === 'pt') {
+          if (applied) delete applied[attr];
+        } else {
+          const translated = translateString(cur, currentLang);
+          let nextApplied = applied;
+          if (!nextApplied) {
+            nextApplied = {};
+            lastAppliedAttrs.set(el, nextApplied);
+          }
+          nextApplied[attr] = translated;
+          if (translated !== cur) el.setAttribute(attr, translated);
+        }
+      } else if (m.type === 'childList') {
+        for (const added of m.addedNodes) {
+          if (added.nodeType === Node.TEXT_NODE) {
+            if (!shouldSkipNode(added)) {
+              const cur = added.nodeValue || '';
+              if (lastAppliedText.get(added) === cur) continue;
+              origText.set(added, cur);
+              if (currentLang === 'pt') {
+                lastAppliedText.delete(added);
+              } else {
+                const translated = translateString(cur, currentLang);
+                lastAppliedText.set(added, translated);
+                if (translated !== cur) added.nodeValue = translated;
+              }
+            }
+          } else if (added.nodeType === Node.ELEMENT_NODE && currentLang !== 'pt') {
+            walkAndTranslate(added);
+          }
+        }
+      }
+    }
+  }
+
   function applyTranslations(root = document.body) {
     if (applying) return;
     applying = true;
     try {
+      // Flush any genuine dynamic JS mutations queued before this manual language switch.
+      if (observer) {
+        const queued = observer.takeRecords();
+        if (queued.length) processMutations(queued);
+      }
       applyHeadTranslations();
       if (root) walkAndTranslate(root);
       updateSwitcherUI();
+      // Discard mutations produced by our own translation pass so origText is never overwritten.
+      if (observer) observer.takeRecords();
     } finally {
       applying = false;
     }
@@ -1300,6 +1473,11 @@
     const menu = document.getElementById('ts-lang-menu');
     if (!btn || !menu) return;
 
+    const closeMenu = () => {
+      menu.hidden = true;
+      btn.setAttribute('aria-expanded', 'false');
+    };
+
     // Populate flag icons & native names safely once
     menu.replaceChildren();
     for (const code of SUPPORTED_LANGS) {
@@ -1307,22 +1485,17 @@
       const item = document.createElement('button');
       item.type = 'button';
       item.className = 'ts-lang-option';
-      item.role = 'option';
+      item.setAttribute('role', 'option');
       item.dataset.lang = code;
       item.setAttribute('aria-selected', String(code === currentLang));
       item.innerHTML = `<span class="ts-lang-flag">${FLAG_SVGS[code]}</span><span class="ts-lang-name">${meta.label}</span><span class="ts-lang-tag">${meta.code}</span>`;
-      item.addEventListener('click', () => {
+      item.addEventListener('click', (e) => {
+        e.stopPropagation();
         setLang(code);
-        menu.hidden = true;
-        btn.setAttribute('aria-expanded', 'false');
+        closeMenu();
       });
       menu.appendChild(item);
     }
-
-    const closeMenu = () => {
-      menu.hidden = true;
-      btn.setAttribute('aria-expanded', 'false');
-    };
 
     btn.addEventListener('click', (e) => {
       e.stopPropagation();
@@ -1345,37 +1518,22 @@
   function startObserver() {
     if (observer || !document.body) return;
     observer = new MutationObserver((mutations) => {
-      if (applying || currentLang === 'pt') return;
+      if (applying) return;
       applying = true;
       try {
-        for (const m of mutations) {
-          if (m.type === 'characterData') {
-            const node = m.target;
-            if (!shouldSkipNode(node)) {
-              // Dynamic JS updated a text node; store the new Portuguese string as its source.
-              origText.set(node, node.nodeValue || '');
-              const translated = translateString(node.nodeValue || '', currentLang);
-              if (translated !== node.nodeValue) node.nodeValue = translated;
-            }
-          } else if (m.type === 'childList') {
-            for (const added of m.addedNodes) {
-              if (added.nodeType === Node.TEXT_NODE) {
-                if (!shouldSkipNode(added)) {
-                  origText.set(added, added.nodeValue || '');
-                  const translated = translateString(added.nodeValue || '', currentLang);
-                  if (translated !== added.nodeValue) added.nodeValue = translated;
-                }
-              } else if (added.nodeType === Node.ELEMENT_NODE) {
-                walkAndTranslate(added);
-              }
-            }
-          }
-        }
+        processMutations(mutations);
+        observer.takeRecords();
       } finally {
         applying = false;
       }
     });
-    observer.observe(document.body, { childList: true, subtree: true, characterData: true });
+    observer.observe(document.body, {
+      childList: true,
+      subtree: true,
+      characterData: true,
+      attributes: true,
+      attributeFilter: TRANSLATED_ATTRS
+    });
   }
 
   window.TimeSliceI18n = {

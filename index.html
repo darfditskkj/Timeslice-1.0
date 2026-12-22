@@ -5,12 +5,20 @@
   <meta name="viewport" content="width=device-width, initial-scale=1.0, viewport-fit=cover">
   <title>TimeSlice Studio — Vídeo, Imagem, Upscale IA e Áudio</title>
   <meta name="description" content="Suíte unificada TimeSlice com fatiamento temporal, AST Engine Quality, Conversor Universal, Upscale Pro com IA local para imagens e Conversor de Áudio com visualizador de onda sonora.">
+  <meta name="theme-color" content="#09090b">
+  <meta name="mobile-web-app-capable" content="yes">
+  <meta name="apple-mobile-web-app-capable" content="yes">
+  <meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
+  <meta name="apple-mobile-web-app-title" content="TimeSlice">
   <meta property="og:title" content="TimeSlice Studio — Vídeo, Imagem, Upscale IA e Áudio">
   <meta property="og:description" content="Todas as ferramentas TimeSlice reunidas em um único site: TimeSlice Pro, Quality, Conversor, Upscale IA e Áudio com onda sonora.">
+  <link rel="manifest" href="./manifest.webmanifest">
+  <link rel="icon" type="image/svg+xml" href="./icons/icon.svg">
+  <link rel="apple-touch-icon" sizes="180x180" href="./icons/apple-touch-icon.png">
   <link rel="preconnect" href="https://fonts.googleapis.com" crossorigin="anonymous">
   <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin="anonymous">
   <link href="https://fonts.googleapis.com/css2?family=IBM+Plex+Mono:wght@400;500&family=Plus+Jakarta+Sans:wght@400;500;600;700&display=swap" rel="stylesheet" crossorigin="anonymous">
-  <link rel="stylesheet" href="./css/studio.css?v=10">
+  <link rel="stylesheet" href="./css/studio.css?v=11">
   <script src="./coi-serviceworker.js"></script>
 </head>
 <body>
@@ -30,6 +38,14 @@
         <button type="button" class="nav-tab" role="tab" aria-selected="false" data-target="vocal">Vocal / Karaokê</button>
       </nav>
       <div class="topbar-actions">
+        <button type="button" class="ts-install-top-btn" id="ts-install-top-btn" aria-label="Adicionar à Tela de Início">
+          <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+            <path d="M12 3v12"></path>
+            <path d="M8 7l4-4 4 4"></path>
+            <path d="M5 13v6a2 2 0 0 0 2 2h10a2 2 0 0 0 2-2v-6"></path>
+          </svg>
+          <span class="ts-install-top-label">Instalar</span>
+        </button>
         <div class="ts-lang-switcher" id="ts-lang-switcher">
           <button type="button" class="ts-lang-btn" id="ts-lang-btn" aria-haspopup="listbox" aria-expanded="false" aria-label="Selecionar idioma">
             <span class="ts-lang-flag" aria-hidden="true"></span>
@@ -53,6 +69,25 @@
           Alterne entre TimeSlice Pro, AST Engine Quality, Conversor Universal, Upscale Pro (com IA neural local para imagens) e o novo Conversor de Áudio com visualizador de onda sonora — sem sair da mesma interface.
         </p>
       </div>
+
+      <aside class="ts-install-banner" id="ts-install-banner" aria-label="Recomendação: adicionar à Tela de Início">
+        <div class="ts-install-banner-icon" aria-hidden="true">
+          <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round">
+            <rect x="6" y="2.5" width="12" height="19" rx="2.5"></rect>
+            <path d="M12 13V7.5"></path>
+            <path d="M9.5 10L12 7.5l2.5 2.5"></path>
+            <path d="M11 18h2"></path>
+          </svg>
+        </div>
+        <div class="ts-install-banner-copy">
+          <strong>Recomendado: adicione à Tela de Início (iOS e Android)</strong>
+          <p>Toque no ícone <strong>Compartilhar</strong> do navegador e escolha <strong>Adicionar à Tela de Início</strong> para abrir em tela cheia, como aplicativo, com mais estabilidade.</p>
+        </div>
+        <div class="ts-install-banner-actions">
+          <button type="button" class="ts-install-banner-btn" id="ts-install-banner-btn">Como adicionar</button>
+          <button type="button" class="ts-install-banner-dismiss" id="ts-install-banner-dismiss" aria-label="Fechar aviso">×</button>
+        </div>
+      </aside>
 
       <div class="tools-grid">
         <!-- TimeSlice -->
@@ -1443,6 +1478,7 @@
             <div>
               <strong>Celular e tablet: tela deitada obrigatória</strong>
               <p>Se o aparelho estiver em pé (modo retrato), uma tela de bloqueio aparece pedindo para girar o celular. O EffectCraft só inicia depois que você deitar a tela.</p>
+              <p style="margin-top:6px;">Inclui barra de mouse para toque: <strong>1 toque = clique</strong>, <strong>2 dedos = opções</strong>, <strong>segurar = botão direito</strong> e <strong>pinça = zoom</strong>.</p>
             </div>
           </div>
 
@@ -1518,6 +1554,7 @@
             <div>
               <strong>Celular e tablet: tela deitada obrigatória</strong>
               <p>Se o aparelho estiver em pé (modo retrato), uma tela de bloqueio aparece pedindo para girar o celular. O PhotoCraft só inicia depois que você deitar a tela.</p>
+              <p style="margin-top:6px;">Inclui barra de mouse para toque: <strong>1 toque = clique</strong>, <strong>2 dedos = opções</strong>, <strong>segurar = botão direito</strong> e <strong>pinça = zoom</strong>.</p>
             </div>
           </div>
 
@@ -1850,8 +1887,51 @@
     </div>
   </div>
 
+  <!-- Home Screen / Share tab install guide modal -->
+  <div class="ts-install-modal" id="ts-install-modal" role="dialog" aria-modal="true" aria-labelledby="ts-install-modal-title" hidden>
+    <div class="ts-install-dialog">
+      <div class="ts-install-dialog-head">
+        <div>
+          <p class="ts-install-kicker">App na Tela de Início</p>
+          <h2 id="ts-install-modal-title">Adicionar TimeSlice ao celular</h2>
+        </div>
+        <button type="button" class="ts-install-close" id="ts-install-modal-close" aria-label="Fechar">×</button>
+      </div>
+      <p class="ts-install-dialog-desc">Recomendamos colocar o TimeSlice na Tela de Início para abrir em tela cheia, sem barra do navegador e com mais memória para os editores.</p>
+
+      <div class="ts-install-tabs" role="tablist" aria-label="Sistema operacional">
+        <button type="button" class="ts-install-tab active" id="ts-install-tab-ios" role="tab" aria-selected="true">iOS / iPhone</button>
+        <button type="button" class="ts-install-tab" id="ts-install-tab-android" role="tab" aria-selected="false">Android / Chrome</button>
+      </div>
+
+      <ol class="ts-install-steps" id="ts-install-panel-ios">
+        <li><span class="ts-step-num">1</span><span>Abra este site no <strong>Safari</strong>.</span></li>
+        <li><span class="ts-step-num">2</span><span>Toque no botão <strong>Compartilhar</strong> na barra do navegador.</span></li>
+        <li><span class="ts-step-num">3</span><span>Role a lista e toque em <strong>Adicionar à Tela de Início</strong>.</span></li>
+        <li><span class="ts-step-num">4</span><span>Confirme em <strong>Adicionar</strong> — o ícone aparecerá como um app.</span></li>
+      </ol>
+
+      <ol class="ts-install-steps" id="ts-install-panel-android" hidden>
+        <li><span class="ts-step-num">1</span><span>Abra este site no <strong>Chrome</strong> ou navegador do Android.</span></li>
+        <li><span class="ts-step-num">2</span><span>Toque no menu <strong>⋮</strong> ou no botão <strong>Compartilhar</strong> do navegador.</span></li>
+        <li><span class="ts-step-num">3</span><span>Escolha <strong>Adicionar à tela inicial</strong> ou <strong>Instalar app</strong>.</span></li>
+        <li><span class="ts-step-num">4</span><span>Confirme para abrir o TimeSlice em tela cheia como aplicativo.</span></li>
+      </ol>
+
+      <div class="ts-install-dialog-actions">
+        <button type="button" class="btn-primary ts-install-native-btn" id="ts-install-native-btn" hidden>Instalar agora</button>
+        <button type="button" class="ts-install-done-btn" id="ts-install-modal-done">Entendi</button>
+      </div>
+    </div>
+  </div>
+
+  <div class="ts-offline-toast" id="ts-offline-toast" role="status" aria-live="polite" hidden>
+    Sem internet — modo offline ativo.
+  </div>
+
   <script src="./js/shared.js?v=2"></script>
-  <script src="./js/i18n.js?v=1"></script>
+  <script src="./js/i18n.js?v=3"></script>
+  <script src="./js/pwa-install.js?v=1"></script>
   <script src="./js/device-converter.js?v=2"></script>
   <script src="./js/local-node-shim.js?v=3"></script>
   <script src="./js/tab-timeslice.js?v=2"></script>
